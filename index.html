@@ -72,7 +72,6 @@
       animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Smooth horizontal slide + opacity when ranks swap */
     .race-col {
       position: absolute;
       bottom: 0;
@@ -82,7 +81,6 @@
       will-change: transform;
     }
 
-    /* Smooth vertical grow/shrink for each member's bar */
     .bar-transition {
       position: relative;
       overflow: hidden;
@@ -213,7 +211,7 @@
 
         <label class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition cursor-pointer group">
           <div class="text-cyan-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">2. Upload .xlsx File →</div>
-          <p class="text-xs text-zinc-400 leading-relaxed">Import your existing bias tracker spreadsheet with one or multiple tabs.</p>
+          <p class="text-xs text-zinc-400 leading-relaxed">Import your existing bias tracker spreadsheet—auto-syncs if signed in.</p>
           <input type="file" id="xlsxInputEmpty" accept=".xlsx,.xls,.csv" class="hidden" />
         </label>
 
@@ -250,9 +248,12 @@
         <div class="rainbow-border rounded-2xl p-4 sm:p-6">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
             <div>
-              <div class="flex items-center gap-2.5">
+              <div class="flex flex-wrap items-center gap-2.5">
                 <h2 id="raceDateLabel" class="text-xl sm:text-2xl font-extrabold text-white">—</h2>
                 <span id="raceEraBadge" class="hidden text-xs font-semibold px-3 py-0.5 rounded-full bg-gradient-to-r from-pink-500/25 to-cyan-500/25 text-pink-200 border border-pink-400/40"></span>
+                <button id="deleteSnapshotBtn" class="hidden bg-rose-950/70 hover:bg-rose-800/80 text-rose-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/35 transition">
+                  Delete Snapshot
+                </button>
               </div>
               <p id="raceSubtitle" class="text-xs text-zinc-400 mt-0.5">Select a snapshot or press Play to animate</p>
             </div>
@@ -273,7 +274,6 @@
             <div id="dateTicks" class="flex justify-between text-[11px] text-zinc-400 mt-1.5 overflow-x-auto gap-2"></div>
           </div>
 
-          <!-- Horizontal scroll wrapper + relative stage for sliding columns -->
           <div class="overflow-x-auto pb-2 border-b border-zinc-800/90">
             <div id="raceBarsContainer" class="relative h-80 sm:h-96 w-full"></div>
           </div>
@@ -723,7 +723,6 @@
       renderCommunityView();
     }
 
-    // Build the 24 persistent member columns once so they smoothly slide up, down, and across
     function ensureRaceColumnsBuilt(container) {
       if (container.dataset.initialized === 'true') return;
       container.innerHTML = MEMBERS.map(m => {
@@ -765,6 +764,11 @@
         eraBadge.classList.add('hidden');
       }
 
+      // Show Delete Snapshot button only for local lists or cloud rows owned by the current user
+      const deleteBtn = document.getElementById('deleteSnapshotBtn');
+      const canDelete = snap.source !== 'cloud' || (currentUser && snap.userId === currentUser.id);
+      deleteBtn.classList.toggle('hidden', !canDelete);
+
       document.getElementById('raceSubtitle').textContent =
         `${activeProfile} · Snapshot ${activeSnapshotIdx + 1} of ${snapshots.length}`;
 
@@ -790,7 +794,6 @@
 
       const rankIndexMap = Object.fromEntries(ranked.map((m, idx) => [m.name, { ...m, posIdx: idx }]));
 
-      // Compute responsive column width so all visible bars fit cleanly or scroll on narrow screens
       const parentWidth = container.parentElement ? container.parentElement.clientWidth : 900;
       const minColW = topLimit === 12 ? 56 : 38;
       const colW = Math.max(minColW, Math.floor((parentWidth - 8) / topLimit));
@@ -809,17 +812,14 @@
         colEl.style.opacity = isVisible ? '1' : '0';
         colEl.style.pointerEvents = isVisible ? 'auto' : 'none';
 
-        // Animate vertical bar height up/down
         const pct = Math.max(14, Math.round(((25 - info.rank) / 24) * 86));
         barEl.style.height = `${pct}%`;
 
-        // Update rank label & podium tint
         rankEl.textContent = `#${info.rank}`;
         rankEl.className = `text-[11px] font-extrabold mb-1 ${
           info.rank === 1 ? 'text-amber-300' : info.rank === 2 ? 'text-pink-300' : info.rank === 3 ? 'text-cyan-300' : 'text-zinc-300'
         }`;
 
-        // Update movement badge
         if (prevSnap && info.delta > 0) {
           deltaEl.textContent = `▲+${info.delta}`;
           deltaEl.className = 'text-[10px] h-3.5 leading-3.5 font-bold text-emerald-400';
@@ -1011,12 +1011,12 @@
     }
 
     // =========================================================================
-    // 7. FLEXIBLE EXCEL (.XLSX / .XLS / .CSV) IMPORT & TEMPLATE EXPORT
+    // 7. FLEXIBLE EXCEL (.XLSX / .XLS / .CSV) IMPORT (WITH OPTIONAL CLOUD SYNC)
     // =========================================================================
     function handleXlsxUpload(file) {
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = async e => {
         try {
           const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
           const canonMap = {};
@@ -1026,6 +1026,7 @@
           });
 
           let importedCount = 0;
+          const cloudBatch = [];
 
           wb.SheetNames.forEach(sheetName => {
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true });
@@ -1073,7 +1074,23 @@
                     MEMBERS.forEach(m => {
                       if (!ranks[m.name]) ranks[m.name] = rankNum++;
                     });
-                    snapshots.push({ date: dateStr, note, ranks, source: 'local', isPublic: false });
+                    snapshots.push({
+                      date: dateStr,
+                      note,
+                      ranks,
+                      source: currentUser ? 'cloud' : 'local',
+                      isPublic: false
+                    });
+                    if (currentUser && sb) {
+                      cloudBatch.push({
+                        user_id: currentUser.id,
+                        display_name: sheetName,
+                        snapshot_date: dateStr,
+                        era_note: note,
+                        rankings: ranks,
+                        is_public: false
+                      });
+                    }
                   }
                 }
               }
@@ -1093,6 +1110,17 @@
           }
 
           saveLocal();
+
+          if (currentUser && sb && cloudBatch.length > 0) {
+            const { error } = await sb.from('bias_snapshots').insert(cloudBatch);
+            if (error) {
+              alert('Loaded locally, but cloud sync failed: ' + error.message);
+            } else {
+              await fetchCloudSnapshots();
+              return;
+            }
+          }
+
           renderApp();
         } catch (err) {
           alert('Error reading Excel file: ' + err.message);
@@ -1303,6 +1331,46 @@
         return;
       }
       await fetchCloudSnapshots();
+    });
+
+    // Delete current snapshot directly from the app (local or owned Supabase cloud row)
+    document.getElementById('deleteSnapshotBtn').addEventListener('click', async () => {
+      if (!activeProfile || !allData[activeProfile]) return;
+      const snaps = allData[activeProfile];
+      const snap = snaps[activeSnapshotIdx];
+      if (!snap) return;
+
+      const isCloudOwned = snap.source === 'cloud' && currentUser && snap.userId === currentUser.id;
+      const isLocal = snap.source !== 'cloud';
+      if (!isCloudOwned && !isLocal) return;
+
+      const label = `${activeProfile} (${snap.date}${snap.note ? ' · ' + snap.note : ''})`;
+      if (!confirm(`Delete snapshot "${label}"?`)) return;
+
+      if (isCloudOwned && sb && snap.id) {
+        const { error } = await sb
+          .from('bias_snapshots')
+          .delete()
+          .eq('id', snap.id)
+          .eq('user_id', currentUser.id);
+
+        if (error) {
+          alert('Could not delete cloud snapshot: ' + error.message);
+          return;
+        }
+        await fetchCloudSnapshots();
+      } else {
+        snaps.splice(activeSnapshotIdx, 1);
+        if (snaps.length === 0) {
+          delete allData[activeProfile];
+          activeProfile = null;
+          activeSnapshotIdx = 0;
+        } else if (activeSnapshotIdx >= snaps.length) {
+          activeSnapshotIdx = snaps.length - 1;
+        }
+        saveLocal();
+        renderApp();
+      }
     });
 
     document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
