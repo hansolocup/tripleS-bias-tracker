@@ -191,7 +191,7 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
-    <!-- Empty / Welcome State (Shown when signed out with no local data) -->
+    <!-- Empty / Welcome State -->
     <section id="emptyState" class="py-12 max-w-4xl mx-auto text-center panel-animate space-y-8">
       <div>
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-cyan-500/15 border border-fuchsia-400/30 text-xs font-medium text-fuchsia-200 mb-4">
@@ -223,7 +223,6 @@
         </button>
       </div>
 
-      <!-- Guest Community Browser Preview -->
       <div id="guestCommunityBox" class="rainbow-border rounded-2xl p-5 text-left space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -286,19 +285,20 @@
         </div>
 
         <div class="grid lg:grid-cols-2 gap-6">
-          <!-- Active List Top 5 Card -->
           <div class="rainbow-border rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h3 id="homeActiveTitle" class="font-bold text-white text-base">Active List</h3>
                 <p id="homeActiveMeta" class="text-xs text-zinc-400">—</p>
               </div>
-              <button onclick="switchTab('race')" class="text-xs text-cyan-300 hover:underline font-medium">Full Race →</button>
+              <div class="flex items-center gap-3">
+                <button id="homeAddSnapshotBtn" class="text-xs text-pink-300 hover:underline font-semibold">+ Add Snapshot</button>
+                <button onclick="switchTab('race')" class="text-xs text-cyan-300 hover:underline font-medium">Full Race →</button>
+              </div>
             </div>
             <div id="homeActiveTop5" class="space-y-1.5"></div>
           </div>
 
-          <!-- Community Spotlight Card -->
           <div class="rainbow-border rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -320,6 +320,9 @@
               <div class="flex flex-wrap items-center gap-2.5">
                 <h2 id="raceDateLabel" class="text-xl sm:text-2xl font-extrabold text-white">—</h2>
                 <span id="raceEraBadge" class="hidden text-xs font-semibold px-3 py-0.5 rounded-full bg-gradient-to-r from-pink-500/25 to-cyan-500/25 text-pink-200 border border-pink-400/40"></span>
+                <button id="addSnapshotToListBtn" class="bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-purple-400/35 transition">
+                  + Add Snapshot
+                </button>
                 <button id="deleteSnapshotBtn" class="hidden bg-rose-950/70 hover:bg-rose-800/80 text-rose-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/35 transition">
                   Delete Snapshot
                 </button>
@@ -396,11 +399,14 @@
     </section>
   </main>
 
-  <!-- MODAL: ADD NEW RANKING -->
+  <!-- MODAL: ADD NEW RANKING / SNAPSHOT -->
   <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="rainbow-border modal-animate rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
-        <h3 class="font-bold text-white">Add / Update Bias Ranking</h3>
+        <div>
+          <h3 id="addModalTitle" class="font-bold text-white">Add / Update Bias Ranking</h3>
+          <p id="addModalSubtitle" class="text-[11px] text-zinc-400 mt-0.5">Create a new list or append a dated snapshot</p>
+        </div>
         <button id="closeAddModalBtn" class="text-zinc-400 hover:text-white text-lg">✕</button>
       </div>
 
@@ -411,7 +417,7 @@
             <input id="inputProfileName" type="text" placeholder="e.g. tripleSfan123" class="w-full bg-zinc-950 border border-zinc-700 focus:border-pink-400 rounded-lg px-3 py-1.5 text-sm text-white outline-none" />
           </div>
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">Date</label>
+            <label class="block text-xs text-zinc-400 mb-1">Snapshot Date</label>
             <input id="inputDate" type="date" class="w-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-sm text-white outline-none" />
           </div>
         </div>
@@ -442,7 +448,7 @@
         <div class="flex items-center gap-2">
           <button id="cancelAddModalBtn" class="px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white">Cancel</button>
           <button id="saveRankingBtn" class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs font-bold px-4 py-2 rounded-lg">
-            Save Ranking
+            Save Snapshot
           </button>
         </div>
       </div>
@@ -547,10 +553,10 @@
     }
 
     // =========================================================================
-    // 3. APP STATE (SEPARATES PERSONAL/ACTIVE LISTS FROM PUBLIC COMMUNITY LISTS)
+    // 3. APP STATE
     // =========================================================================
-    let allData = {};       // Lists owned by current user/guest OR explicitly opened from Community
-    let communityData = {}; // All public Community lists (never pollutes dropdown unless opened)
+    let allData = {};
+    let communityData = {};
     let activeProfile = null;
     let activeSnapshotIdx = 0;
     let highlightedMember = null;
@@ -562,7 +568,6 @@
     // 4. INITIALIZATION & DATA LOADING
     // =========================================================================
     async function init() {
-      // Remove legacy un-scoped localStorage key from earlier builds so signed-out tabs stay clean
       try {
         localStorage.removeItem('triples_bias_tracker_v2_public');
       } catch (e) {}
@@ -621,7 +626,6 @@
     }
 
     function saveLocal() {
-      // Only persist localStorage for signed-out guests; signed-in accounts use Supabase cloud
       if (currentUser) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ownerId: 'guest', data: allData }));
@@ -724,7 +728,6 @@
         });
       }
 
-      // Clear previous cloud rows from personal dropdown & community directory
       Object.keys(allData).forEach(owner => {
         allData[owner] = allData[owner].filter(s => s.source !== 'cloud');
         if (allData[owner].length === 0) delete allData[owner];
@@ -746,13 +749,11 @@
             source: 'cloud'
           };
 
-          // 1. Only add to personal allData/dropdown if it belongs to the currently signed-in account owner
           if (currentUser && row.user_id === currentUser.id) {
             if (!allData[listTitle]) allData[listTitle] = [];
             allData[listTitle].push(snapObj);
           }
 
-          // 2. Populate Community directory with all public snapshots
           if (snapObj.isPublic) {
             const commKey = `${listTitle} · @${accountOwner}`;
             if (!communityData[commKey]) {
@@ -816,7 +817,6 @@
       const entry = communityData[commKey];
       if (!entry || !entry.snaps.length) return;
 
-      // Load this community list temporarily into allData so the user can view its race/trajectory
       const viewLabel = `${entry.listTitle} (@${entry.accountOwner})`;
       allData[viewLabel] = entry.snaps;
       activeProfile = viewLabel;
@@ -1399,28 +1399,60 @@
     }
 
     // =========================================================================
-    // 8. ADD RANKING MODAL (DRAG & DROP / UP-DOWN)
+    // 8. ADD RANKING / SNAPSHOT MODAL (SUPPORTS APPENDING TO EXISTING LIST)
     // =========================================================================
-    function openAddModal() {
-      document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10);
+    function openAddModal({ appendToExisting = false } = {}) {
       const pubCheckbox = document.getElementById('inputIsPublic');
+      const nameInput = document.getElementById('inputProfileName');
+      const noteInput = document.getElementById('inputNote');
+      const dateInput = document.getElementById('inputDate');
+      const titleEl = document.getElementById('addModalTitle');
+      const subEl = document.getElementById('addModalSubtitle');
+      const saveBtn = document.getElementById('saveRankingBtn');
+
+      dateInput.value = new Date().toISOString().slice(0, 10);
+      noteInput.value = '';
       pubCheckbox.disabled = !currentUser;
       if (!currentUser) pubCheckbox.checked = false;
 
-      if (activeProfile && allData[activeProfile]?.length) {
+      const hasExisting = Boolean(activeProfile && allData[activeProfile]?.length);
+
+      if (appendToExisting && hasExisting) {
         const latest = allData[activeProfile][allData[activeProfile].length - 1];
         modalOrder = [...MEMBERS]
           .sort((a, b) => (latest.ranks[a.name] || 24) - (latest.ranks[b.name] || 24))
           .map(m => m.name);
-        if (!document.getElementById('inputProfileName').value) {
-          document.getElementById('inputProfileName').value = activeProfile;
+        nameInput.value = activeProfile;
+        if (currentUser && typeof latest.isPublic === 'boolean') {
+          pubCheckbox.checked = latest.isPublic;
+        }
+        titleEl.textContent = `Add Snapshot to "${activeProfile}"`;
+        subEl.textContent = `Starting from your latest order (${latest.date}) — pick a new date and adjust ranks`;
+        saveBtn.textContent = 'Add Snapshot';
+      } else if (hasExisting) {
+        const latest = allData[activeProfile][allData[activeProfile].length - 1];
+        modalOrder = [...MEMBERS]
+          .sort((a, b) => (latest.ranks[a.name] || 24) - (latest.ranks[b.name] || 24))
+          .map(m => m.name);
+        if (!nameInput.value) {
+          nameInput.value = currentUser ? getCurrentAccountName() : activeProfile;
         }
         if (currentUser && typeof latest.isPublic === 'boolean') {
           pubCheckbox.checked = latest.isPublic;
         }
+        titleEl.textContent = 'Add / Update Bias Ranking';
+        subEl.textContent = 'Create a new list or append a dated snapshot';
+        saveBtn.textContent = 'Save Ranking';
       } else {
         modalOrder = MEMBERS.map(m => m.name);
+        if (!nameInput.value && currentUser) {
+          nameInput.value = getCurrentAccountName();
+        }
+        titleEl.textContent = 'Add / Update Bias Ranking';
+        subEl.textContent = 'Create a new S1–S24 ranking snapshot';
+        saveBtn.textContent = 'Save Ranking';
       }
+
       renderSortableList();
       const modal = document.getElementById('addModal');
       modal.classList.remove('hidden');
@@ -1644,8 +1676,10 @@
       }
     });
 
-    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
-    document.getElementById('startCreateBtn').addEventListener('click', openAddModal);
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openAddModal({ appendToExisting: false }));
+    document.getElementById('startCreateBtn').addEventListener('click', () => openAddModal({ appendToExisting: false }));
+    document.getElementById('addSnapshotToListBtn').addEventListener('click', () => openAddModal({ appendToExisting: true }));
+    document.getElementById('homeAddSnapshotBtn').addEventListener('click', () => openAddModal({ appendToExisting: true }));
     document.getElementById('closeAddModalBtn').addEventListener('click', () => document.getElementById('addModal').classList.add('hidden'));
     document.getElementById('cancelAddModalBtn').addEventListener('click', () => document.getElementById('addModal').classList.add('hidden'));
     document.getElementById('resetSOrderBtn').addEventListener('click', () => {
@@ -1672,7 +1706,8 @@
       allData[profileName].sort((a, b) => a.date.localeCompare(b.date));
 
       activeProfile = profileName;
-      activeSnapshotIdx = allData[profileName].length - 1;
+      activeSnapshotIdx = allData[profileName].findIndex(s => s.date === date && s.note === note);
+      if (activeSnapshotIdx < 0) activeSnapshotIdx = allData[profileName].length - 1;
       saveLocal();
 
       if (currentUser && sb) {
