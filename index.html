@@ -87,3 +87,881 @@
         Track Your tripleS Bias Journey
       </h2>
       <p class="text-zinc-400 text-sm sm:text-base max-w-xl mx-auto mb-8">
+        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in with an account to save your bias history to the cloud and compare with other WAVs.
+      </p>
+
+      <div class="grid sm:grid-cols-3 gap-4 text-left">
+        <button id="startCreateBtn" class="p-5 rounded-xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-purple-500/60 transition group">
+          <div class="text-purple-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">1. Build a Ranking →</div>
+          <p class="text-xs text-zinc-400 leading-relaxed">Drag and drop S1–S24 into your current order and log a date or era tag.</p>
+        </button>
+
+        <label class="p-5 rounded-xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-blue-500/60 transition cursor-pointer group">
+          <div class="text-blue-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">2. Upload .xlsx File →</div>
+          <p class="text-xs text-zinc-400 leading-relaxed">Import your existing bias tracker spreadsheet with one or multiple tabs.</p>
+          <input type="file" id="xlsxInputEmpty" accept=".xlsx,.xls" class="hidden" />
+        </label>
+
+        <button id="downloadTemplateBtn" class="p-5 rounded-xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-emerald-500/60 transition group">
+          <div class="text-emerald-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">3. Blank Template →</div>
+          <p class="text-xs text-zinc-400 leading-relaxed">Download a pre-formatted S1–S24 Excel template to fill out anytime.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Dashboard (Hidden until data exists) -->
+    <section id="dashboard" class="hidden space-y-6">
+
+      <!-- View Tabs & Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-900/60 border border-zinc-800 p-3 rounded-xl">
+        <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
+          <button data-tab="race" class="tab-btn bg-zinc-800 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md">Bias Race</button>
+          <button data-tab="trajectory" class="tab-btn text-zinc-400 hover:text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md">Trajectory</button>
+          <button data-tab="compare" class="tab-btn text-zinc-400 hover:text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md">Compare Lists</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="exportXlsxBtn" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-700">Export .xlsx</button>
+          <button id="clearLocalBtn" class="bg-zinc-900 hover:bg-red-950/60 text-zinc-400 hover:text-red-300 px-3 py-1.5 rounded-lg border border-zinc-800">Reset Local</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: BIAS RACE -->
+      <div id="view-race" class="space-y-4">
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="raceDateLabel" class="text-xl sm:text-2xl font-bold text-white">—</h2>
+                <span id="raceEraBadge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30"></span>
+              </div>
+              <p id="raceSubtitle" class="text-xs text-zinc-400 mt-0.5">Select a snapshot or press Play to animate</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="playRaceBtn" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                ▶ Play Race
+              </button>
+              <select id="topCountSelect" class="bg-zinc-950 border border-zinc-700 text-xs rounded-lg px-2.5 py-2 text-zinc-200">
+                <option value="12">Top 12</option>
+                <option value="24" selected>All 24</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Timeline Slider -->
+          <div class="mb-6">
+            <input id="dateSlider" type="range" min="0" max="0" value="0" class="w-full accent-purple-500 cursor-pointer" />
+            <div id="dateTicks" class="flex justify-between text-[11px] text-zinc-500 mt-1 overflow-x-auto gap-2"></div>
+          </div>
+
+          <!-- Vertical Bar Chart -->
+          <div id="raceBarsContainer" class="h-80 sm:h-96 flex items-end gap-1.5 sm:gap-2 pt-8 pb-2 px-1 overflow-x-auto border-b border-zinc-800">
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: TRAJECTORY EXPLORER -->
+      <div id="view-trajectory" class="hidden space-y-4">
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-white">Rank Trajectory (Bump Chart)</h2>
+              <p class="text-xs text-zinc-400">Click any member pill below to highlight her path</p>
+            </div>
+            <button id="clearHighlightBtn" class="text-xs text-zinc-400 hover:text-white underline">Show All</button>
+          </div>
+          <div id="trajectoryChart" class="w-full overflow-x-auto"></div>
+          <div id="memberPills" class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-zinc-800"></div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: COMPARE LISTS -->
+      <div id="view-compare" class="hidden space-y-4">
+        <div id="compareGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD NEW RANKING -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="font-bold text-white">Add / Update Bias Ranking</h3>
+        <button id="closeAddModalBtn" class="text-zinc-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">List / Profile Name</label>
+            <input id="inputProfileName" type="text" placeholder="e.g. tripleSfan123" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Date</label>
+            <input id="inputDate" type="date" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Era / Event Note (optional)</label>
+          <input id="inputNote" type="text" placeholder="e.g. post concert, Badge War 4" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs text-zinc-400">Drag rows or use ▲/▼ to order #1 to #24:</span>
+          <button id="resetSOrderBtn" type="button" class="text-xs text-purple-400 hover:underline">Reset S1–S24</button>
+        </div>
+
+        <div id="sortableMemberList" class="space-y-1 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="p-4 border-t border-zinc-800 flex items-center justify-end gap-2 bg-zinc-950">
+        <button id="cancelAddModalBtn" class="px-4 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white">Cancel</button>
+        <button id="saveRankingBtn" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          Save Ranking
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SUPABASE AUTH -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-lg">Cloud Account (Supabase)</h3>
+        <button id="closeAuthModalBtn" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400">
+        Sign in or create an account to save your S1–S24 bias snapshots to the cloud and view community lists across devices.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Display Name (for new accounts)</label>
+          <input id="authDisplayName" type="text" placeholder="e.g. tripleSfan123" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Email</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Password (min 6 characters)</label>
+          <input id="authPassword" type="password" placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <p id="authFeedback" class="text-xs text-amber-400 min-h-[1rem]"></p>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="doSignInBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2.5 rounded-lg">
+          Sign In
+        </button>
+        <button id="doSignUpBtn" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold py-2.5 rounded-lg">
+          Create Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION
+    // =========================================================================
+    const SUPABASE_URL = 'https://fvlkhigkiygcebyfadol.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_xQKMRKKYQNbHovboY76LtA_lv3K6zgi';
+
+    const supabaseConfigured = SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_YOUR');
+    const sb = supabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // =========================================================================
+    // 2. OFFICIAL 24 MEMBERS (S1 - S24) & REPRESENTATIVE HEX COLORS
+    // =========================================================================
+    const MEMBERS = [
+      { s: 'S1',  name: 'SeoYeon',  color: '#22AEFF' },
+      { s: 'S2',  name: 'HyeRin',   color: '#9200FF' },
+      { s: 'S3',  name: 'JiWoo',    color: '#FFF800' },
+      { s: 'S4',  name: 'ChaeYeon', color: '#98C652' },
+      { s: 'S5',  name: 'YooYeon',  color: '#DB0C74' },
+      { s: 'S6',  name: 'SooMin',   color: '#FC83A4' },
+      { s: 'S7',  name: 'NaKyoung', color: '#6799A0' },
+      { s: 'S8',  name: 'YuBin',    color: '#FFE3E2' },
+      { s: 'S9',  name: 'Kaede',    color: '#FFC935' },
+      { s: 'S10', name: 'DaHyun',   color: '#FF9AD6' },
+      { s: 'S11', name: 'Kotone',   color: '#FFDE00' },
+      { s: 'S12', name: 'YeonJi',   color: '#5974FF' },
+      { s: 'S13', name: 'Nien',     color: '#FF953F' },
+      { s: 'S14', name: 'SoHyun',   color: '#1034A6' },
+      { s: 'S15', name: 'Xinyu',    color: '#D51313' },
+      { s: 'S16', name: 'Mayu',     color: '#FE8E76' },
+      { s: 'S17', name: 'Lynn',     color: '#AC62B7' },
+      { s: 'S18', name: 'JooBin',   color: '#B7F54C' },
+      { s: 'S19', name: 'HaYeon',   color: '#52D9BB' },
+      { s: 'S20', name: 'ShiOn',    color: '#FF428A' },
+      { s: 'S21', name: 'ChaeWon',  color: '#C7A3E0' },
+      { s: 'S22', name: 'Sullin',   color: '#7BBA8D' },
+      { s: 'S23', name: 'SeoAh',    color: '#CFF3FF' },
+      { s: 'S24', name: 'JiYeon',   color: '#FFAB62' }
+    ];
+
+    const MEMBER_MAP = Object.fromEntries(MEMBERS.map(m => [m.name, m]));
+    const STORAGE_KEY = 'triples_bias_tracker_v2_public';
+
+    // =========================================================================
+    // 3. APP STATE (STARTS COMPLETELY CLEAN / NON-PRELOADED)
+    // =========================================================================
+    let allData = {}; // { "ProfileName": [ { date, note, ranks: { SeoYeon: 1, ... }, source: 'local'|'cloud' } ] }
+    let activeProfile = null;
+    let activeSnapshotIdx = 0;
+    let highlightedMember = null;
+    let raceInterval = null;
+    let currentUser = null;
+    let modalOrder = MEMBERS.map(m => m.name);
+
+    // =========================================================================
+    // 4. INITIALIZATION & DATA LOADING
+    // =========================================================================
+    async function init() {
+      // 1. Check URL Hash (#data=...)
+      if (window.location.hash.startsWith('#data=')) {
+        try {
+          const compressed = window.location.hash.slice(6);
+          const jsonStr = LZString.decompressFromEncodedURIComponent(compressed);
+          if (jsonStr) {
+            const parsed = JSON.parse(jsonStr);
+            if (parsed && typeof parsed === 'object') {
+              allData = parsed;
+            }
+          }
+        } catch (e) {
+          console.warn('Invalid share link data', e);
+        }
+      }
+
+      // 2. Merge LocalStorage data if URL hash was empty
+      if (Object.keys(allData).length === 0) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) allData = JSON.parse(saved);
+        } catch (e) {}
+      }
+
+      // 3. Initialize Supabase Auth & Cloud Data if configured
+      if (sb) {
+        const { data: { session } } = await sb.auth.getSession();
+        handleAuthState(session?.user || null);
+
+        sb.auth.onAuthStateChange((_event, session) => {
+          handleAuthState(session?.user || null);
+        });
+
+        await fetchCloudSnapshots();
+      }
+
+      renderApp();
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. SUPABASE AUTH & CLOUD SYNC
+    // =========================================================================
+    function handleAuthState(user) {
+      currentUser = user;
+      const authBtn = document.getElementById('authBtn');
+      const statusBar = document.getElementById('userStatusBar');
+      const statusText = document.getElementById('userStatusText');
+
+      if (user) {
+        const name = user.user_metadata?.display_name || user.email;
+        authBtn.classList.add('hidden');
+        statusBar.classList.remove('hidden');
+        statusText.textContent = `Signed in as ${name} (Cloud Sync Active)`;
+        document.getElementById('inputProfileName').value = name;
+      } else {
+        authBtn.classList.remove('hidden');
+        statusBar.classList.add('hidden');
+      }
+    }
+
+    async function fetchCloudSnapshots() {
+      if (!sb) return;
+      const { data, error } = await sb
+        .from('bias_snapshots')
+        .select('*')
+        .order('snapshot_date', { ascending: true });
+
+      if (error) {
+        console.warn('Cloud fetch error:', error.message);
+        return;
+      }
+
+      if (data && data.length > 0) {
+        const cloudGrouped = {};
+        data.forEach(row => {
+          const owner = row.display_name || 'Community User';
+          if (!cloudGrouped[owner]) cloudGrouped[owner] = [];
+          cloudGrouped[owner].push({
+            date: row.snapshot_date,
+            note: row.era_note || '',
+            ranks: row.rankings,
+            source: 'cloud'
+          });
+        });
+
+        Object.entries(cloudGrouped).forEach(([owner, snaps]) => {
+          allData[owner] = snaps;
+        });
+        renderApp();
+      }
+    }
+
+    async function saveSnapshotToCloud(displayName, date, note, ranks) {
+      if (!sb || !currentUser) return false;
+      const { error } = await sb.from('bias_snapshots').insert({
+        user_id: currentUser.id,
+        display_name: displayName,
+        snapshot_date: date,
+        era_note: note,
+        rankings: ranks
+      });
+      if (error) {
+        alert('Cloud save error: ' + error.message);
+        return false;
+      }
+      await fetchCloudSnapshots();
+      return true;
+    }
+
+    // =========================================================================
+    // 6. RENDERING PIPELINE
+    // =========================================================================
+    function renderApp() {
+      const profiles = Object.keys(allData).filter(k => Array.isArray(allData[k]) && allData[k].length > 0);
+      const emptyState = document.getElementById('emptyState');
+      const dashboard = document.getElementById('dashboard');
+      const profileSelect = document.getElementById('profileSelect');
+      const shareBtn = document.getElementById('shareBtn');
+
+      if (profiles.length === 0) {
+        emptyState.classList.remove('hidden');
+        dashboard.classList.add('hidden');
+        profileSelect.classList.add('hidden');
+        shareBtn.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      profileSelect.classList.remove('hidden');
+      shareBtn.classList.remove('hidden');
+
+      if (!activeProfile || !allData[activeProfile]) {
+        activeProfile = profiles[0];
+      }
+
+      profileSelect.innerHTML = profiles.map(p => {
+        const count = allData[p].length;
+        return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${escapeHtml(p)} (${count})</option>`;
+      }).join('');
+
+      const snapshots = allData[activeProfile];
+      if (activeSnapshotIdx >= snapshots.length) {
+        activeSnapshotIdx = snapshots.length - 1;
+      }
+
+      renderRaceView(snapshots);
+      renderTrajectoryView(snapshots);
+      renderCompareView();
+    }
+
+    function renderRaceView(snapshots) {
+      const slider = document.getElementById('dateSlider');
+      slider.max = Math.max(0, snapshots.length - 1);
+      slider.value = activeSnapshotIdx;
+
+      const snap = snapshots[activeSnapshotIdx];
+      document.getElementById('raceDateLabel').textContent = snap.date;
+
+      const eraBadge = document.getElementById('raceEraBadge');
+      if (snap.note) {
+        eraBadge.textContent = snap.note;
+        eraBadge.classList.remove('hidden');
+      } else {
+        eraBadge.classList.add('hidden');
+      }
+
+      document.getElementById('raceSubtitle').textContent =
+        `${activeProfile} · Snapshot ${activeSnapshotIdx + 1} of ${snapshots.length}`;
+
+      const ticks = document.getElementById('dateTicks');
+      ticks.innerHTML = snapshots.map((s, idx) => `
+        <button onclick="jumpToSnapshot(${idx})" class="px-1.5 py-0.5 rounded ${idx === activeSnapshotIdx ? 'bg-purple-600 text-white font-semibold' : 'hover:text-zinc-300'}">
+          ${s.date}
+        </button>
+      `).join('');
+
+      const topLimit = parseInt(document.getElementById('topCountSelect').value, 10);
+      const ranked = MEMBERS
+        .map(m => ({ ...m, rank: snap.ranks[m.name] || 24 }))
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, topLimit);
+
+      const container = document.getElementById('raceBarsContainer');
+      container.innerHTML = ranked.map(m => {
+        const pct = Math.max(16, Math.round(((25 - m.rank) / 24) * 100));
+        return `
+          <div class="flex-1 min-w-[34px] h-full flex flex-col justify-end items-center group">
+            <span class="text-[11px] font-bold text-zinc-300 mb-1">#${m.rank}</span>
+            <div class="w-full rounded-t-md bar-transition relative flex items-end justify-center pb-1.5 shadow-sm"
+                 style="height: ${pct}%; background-color: ${m.color};">
+              <span class="text-[10px] font-black px-1 rounded bg-black/55 text-white">${m.s}</span>
+            </div>
+            <span class="text-[11px] font-medium text-zinc-200 mt-1.5 truncate max-w-full">${m.name}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTrajectoryView(snapshots) {
+      const container = document.getElementById('trajectoryChart');
+      const pills = document.getElementById('memberPills');
+
+      if (snapshots.length < 2) {
+        container.innerHTML = `<div class="py-12 text-center text-sm text-zinc-400">Add at least 2 dated rankings to view rank trajectories over time.</div>`;
+        pills.innerHTML = '';
+        return;
+      }
+
+      const width = Math.max(680, snapshots.length * 110);
+      const height = 520;
+      const padL = 75, padR = 75, padT = 28, padB = 36;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      const xPos = idx => padL + (idx / (snapshots.length - 1)) * plotW;
+      const yPos = rank => padT + ((rank - 1) / 23) * plotH;
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" class="w-full h-auto min-w-[640px]">`;
+
+      for (let r = 1; r <= 24; r++) {
+        const y = yPos(r);
+        svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#27272a" stroke-width="1" />`;
+        svg += `<text x="${padL - 10}" y="${y + 3}" text-anchor="end" fill="#71717a" font-size="10">#${r}</text>`;
+      }
+
+      snapshots.forEach((s, idx) => {
+        const x = xPos(idx);
+        svg += `<text x="${x}" y="${height - 10}" text-anchor="middle" fill="#a1a1aa" font-size="10">${s.date}</text>`;
+      });
+
+      MEMBERS.forEach(m => {
+        const isHighlighted = !highlightedMember || highlightedMember === m.name;
+        const opacity = isHighlighted ? (highlightedMember ? 1 : 0.78) : 0.12;
+        const strokeW = highlightedMember === m.name ? 3.5 : 2;
+
+        const pts = snapshots.map((s, idx) => {
+          const rank = s.ranks[m.name] || 24;
+          return `${xPos(idx)},${yPos(rank)}`;
+        }).join(' ');
+
+        svg += `<polyline fill="none" stroke="${m.color}" stroke-width="${strokeW}" stroke-opacity="${opacity}" points="${pts}" />`;
+
+        snapshots.forEach((s, idx) => {
+          const rank = s.ranks[m.name] || 24;
+          svg += `<circle cx="${xPos(idx)}" cy="${yPos(rank)}" r="${highlightedMember === m.name ? 4.5 : 3}" fill="${m.color}" fill-opacity="${opacity}" />`;
+        });
+      });
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      pills.innerHTML = MEMBERS.map(m => {
+        const active = highlightedMember === m.name;
+        return `
+          <button onclick="toggleHighlight('${m.name}')"
+            class="px-2.5 py-1 rounded-full text-xs font-medium border transition ${active ? 'ring-2 ring-white text-white' : 'text-zinc-200 border-zinc-700 hover:border-zinc-500'}"
+            style="background-color: ${m.color}33;">
+            <span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${m.color}"></span>${m.s} ${m.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCompareView() {
+      const grid = document.getElementById('compareGrid');
+      const profiles = Object.keys(allData);
+
+      grid.innerHTML = profiles.map(name => {
+        const snaps = allData[name];
+        const latest = snaps[snaps.length - 1];
+        const top5 = MEMBERS
+          .map(m => ({ ...m, rank: latest.ranks[m.name] || 24 }))
+          .sort((a, b) => a.rank - b.rank)
+          .slice(0, 5);
+
+        return `
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white">${escapeHtml(name)}</h3>
+              <span class="text-xs text-zinc-400">${latest.date}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${top5.map(m => `
+                <div class="flex items-center justify-between text-xs bg-zinc-950/80 px-2.5 py-1.5 rounded-lg border border-zinc-800/80">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-zinc-400">#${m.rank}</span>
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${m.color}"></span>
+                    <span class="font-semibold text-zinc-100">${m.name}</span>
+                  </div>
+                  <span class="text-zinc-500">${m.s}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. EXCEL (.XLSX) IMPORT & TEMPLATE EXPORT
+    // =========================================================================
+    function handleXlsxUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const canonMap = Object.fromEntries(MEMBERS.map(m => [m.name.toLowerCase(), m.name]));
+
+        wb.SheetNames.forEach(sheetName => {
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false });
+          if (!rows || rows.length < 25) return;
+
+          const snapshots = [];
+          for (let r = 0; r < Math.min(4, rows.length); r++) {
+            const row = rows[r] || [];
+            for (let c = 0; c < row.length; c++) {
+              const cell = String(row[c] || '').trim();
+              if (/^\d{4}-\d{2}-\d{2}/.test(cell)) {
+                const dateStr = cell.slice(0, 10);
+                const note = r > 0 && rows[r - 1]?.[c] ? String(rows[r - 1][c]).trim() : '';
+                const ranks = {};
+                let rankNum = 1;
+                for (let subR = r + 1; subR < rows.length; subR++) {
+                  const rawMember = String(rows[subR]?.[c] || '').replace(/^\d+\s*/, '').replace(/[^\x00-\x7F]+/g, '').trim().toLowerCase();
+                  if (canonMap[rawMember]) {
+                    ranks[canonMap[rawMember]] = rankNum++;
+                  }
+                }
+                if (Object.keys(ranks).length === 24) {
+                  snapshots.push({ date: dateStr, note, ranks, source: 'local' });
+                }
+              }
+            }
+          }
+
+          if (snapshots.length > 0) {
+            allData[sheetName] = snapshots;
+            activeProfile = sheetName;
+          }
+        });
+
+        saveLocal();
+        renderApp();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadBlankTemplate() {
+      const today = new Date().toISOString().slice(0, 10);
+      const aoa = [
+        ['Era Note', 'Initial Ranking'],
+        ['Rank', today],
+        ...MEMBERS.map((m, i) => [i + 1, m.name])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'My Bias List');
+      XLSX.writeFile(wb, 'tripleS_bias_list_template.xlsx');
+    }
+
+    function exportCurrentXlsx() {
+      const wb = XLSX.utils.book_new();
+      Object.entries(allData).forEach(([profile, snaps]) => {
+        const noteRow = ['Era Note', ...snaps.map(s => s.note || '')];
+        const dateRow = ['Rank', ...snaps.map(s => s.date)];
+        const bodyRows = Array.from({ length: 24 }, (_, idx) => {
+          const rank = idx + 1;
+          return [
+            rank,
+            ...snaps.map(s => MEMBERS.find(m => s.ranks[m.name] === rank)?.name || '')
+          ];
+        });
+        const ws = XLSX.utils.aoa_to_sheet([noteRow, dateRow, ...bodyRows]);
+        XLSX.utils.book_append_sheet(wb, ws, profile.slice(0, 31));
+      });
+      XLSX.writeFile(wb, 'tripleS_bias_tracker_export.xlsx');
+    }
+
+    // =========================================================================
+    // 8. ADD RANKING MODAL (DRAG & DROP / UP-DOWN)
+    // =========================================================================
+    function openAddModal() {
+      document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10);
+      if (activeProfile && allData[activeProfile]?.length) {
+        const latest = allData[activeProfile][allData[activeProfile].length - 1];
+        modalOrder = [...MEMBERS]
+          .sort((a, b) => (latest.ranks[a.name] || 24) - (latest.ranks[b.name] || 24))
+          .map(m => m.name);
+        if (!document.getElementById('inputProfileName').value) {
+          document.getElementById('inputProfileName').value = activeProfile;
+        }
+      } else {
+        modalOrder = MEMBERS.map(m => m.name);
+      }
+      renderSortableList();
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function renderSortableList() {
+      const list = document.getElementById('sortableMemberList');
+      list.innerHTML = modalOrder.map((name, idx) => {
+        const m = MEMBER_MAP[name];
+        return `
+          <div draggable="true" data-idx="${idx}" class="drag-item flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-1.5 rounded-lg text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="font-bold text-zinc-500 w-5">#${idx + 1}</span>
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${m.color}"></span>
+              <span class="font-semibold text-zinc-100">${m.name}</span>
+              <span class="text-zinc-500">${m.s}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveItem(${idx}, -1)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 rounded text-zinc-300">▲</button>
+              <button type="button" onclick="moveItem(${idx}, 1)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 rounded text-zinc-300">▼</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let dragSrcIdx = null;
+      list.querySelectorAll('.drag-item').forEach(el => {
+        el.addEventListener('dragstart', e => {
+          dragSrcIdx = Number(el.dataset.idx);
+          el.classList.add('opacity-50');
+        });
+        el.addEventListener('dragend', () => el.classList.remove('opacity-50'));
+        el.addEventListener('dragover', e => e.preventDefault());
+        el.addEventListener('drop', e => {
+          e.preventDefault();
+          const targetIdx = Number(el.dataset.idx);
+          if (dragSrcIdx !== null && dragSrcIdx !== targetIdx) {
+            const [moved] = modalOrder.splice(dragSrcIdx, 1);
+            modalOrder.splice(targetIdx, 0, moved);
+            renderSortableList();
+          }
+        });
+      });
+    }
+
+    window.moveItem = (idx, dir) => {
+      const target = idx + dir;
+      if (target < 0 || target >= modalOrder.length) return;
+      [modalOrder[idx], modalOrder[target]] = [modalOrder[target], modalOrder[idx]];
+      renderSortableList();
+    };
+
+    window.jumpToSnapshot = idx => {
+      activeSnapshotIdx = idx;
+      renderRaceView(allData[activeProfile]);
+    };
+
+    window.toggleHighlight = name => {
+      highlightedMember = highlightedMember === name ? null : name;
+      renderTrajectoryView(allData[activeProfile]);
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('profileSelect').addEventListener('change', e => {
+      activeProfile = e.target.value;
+      activeSnapshotIdx = allData[activeProfile].length - 1;
+      renderApp();
+    });
+
+    document.getElementById('dateSlider').addEventListener('input', e => {
+      activeSnapshotIdx = Number(e.target.value);
+      renderRaceView(allData[activeProfile]);
+    });
+
+    document.getElementById('topCountSelect').addEventListener('change', () => {
+      renderRaceView(allData[activeProfile]);
+    });
+
+    document.getElementById('playRaceBtn').addEventListener('click', () => {
+      const btn = document.getElementById('playRaceBtn');
+      if (raceInterval) {
+        clearInterval(raceInterval);
+        raceInterval = null;
+        btn.textContent = '▶ Play Race';
+        return;
+      }
+      const snaps = allData[activeProfile];
+      if (activeSnapshotIdx >= snaps.length - 1) activeSnapshotIdx = 0;
+      renderRaceView(snaps);
+      btn.textContent = '⏸ Pause';
+      raceInterval = setInterval(() => {
+        if (activeSnapshotIdx < snaps.length - 1) {
+          activeSnapshotIdx++;
+          renderRaceView(snaps);
+        } else {
+          clearInterval(raceInterval);
+          raceInterval = null;
+          btn.textContent = '▶ Play Race';
+        }
+      }, 950);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('bg-zinc-800', 'text-white');
+          b.classList.add('text-zinc-400');
+        });
+        btn.classList.add('bg-zinc-800', 'text-white');
+        btn.classList.remove('text-zinc-400');
+
+        ['race', 'trajectory', 'compare'].forEach(v => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', btn.dataset.tab !== v);
+        });
+      });
+    });
+
+    document.getElementById('clearHighlightBtn').addEventListener('click', () => {
+      highlightedMember = null;
+      renderTrajectoryView(allData[activeProfile]);
+    });
+
+    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+    document.getElementById('startCreateBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeAddModalBtn').addEventListener('click', () => document.getElementById('addModal').classList.add('hidden'));
+    document.getElementById('cancelAddModalBtn').addEventListener('click', () => document.getElementById('addModal').classList.add('hidden'));
+    document.getElementById('resetSOrderBtn').addEventListener('click', () => {
+      modalOrder = MEMBERS.map(m => m.name);
+      renderSortableList();
+    });
+
+    document.getElementById('saveRankingBtn').addEventListener('click', async () => {
+      const profileName = document.getElementById('inputProfileName').value.trim() || 'My Bias List';
+      const date = document.getElementById('inputDate').value || new Date().toISOString().slice(0, 10);
+      const note = document.getElementById('inputNote').value.trim();
+      const ranks = Object.fromEntries(modalOrder.map((name, idx) => [name, idx + 1]));
+
+      if (!allData[profileName]) allData[profileName] = [];
+      allData[profileName].push({ date, note, ranks, source: currentUser ? 'cloud' : 'local' });
+      allData[profileName].sort((a, b) => a.date.localeCompare(b.date));
+
+      activeProfile = profileName;
+      activeSnapshotIdx = allData[profileName].length - 1;
+      saveLocal();
+
+      if (currentUser && sb) {
+        await saveSnapshotToCloud(profileName, date, note, ranks);
+      }
+
+      document.getElementById('addModal').classList.add('hidden');
+      renderApp();
+    });
+
+    document.getElementById('xlsxInput').addEventListener('change', e => handleXlsxUpload(e.target.files[0]));
+    document.getElementById('xlsxInputEmpty').addEventListener('change', e => handleXlsxUpload(e.target.files[0]));
+    document.getElementById('downloadTemplateBtn').addEventListener('click', downloadBlankTemplate);
+    document.getElementById('exportXlsxBtn').addEventListener('click', exportCurrentXlsx);
+
+    document.getElementById('clearLocalBtn').addEventListener('click', () => {
+      if (confirm('Clear locally saved rankings from this browser?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        window.location.hash = '';
+        allData = {};
+        activeProfile = null;
+        renderApp();
+      }
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(allData));
+      const url = `${window.location.origin}${window.location.pathname}#data=${compressed}`;
+      navigator.clipboard.writeText(url);
+      const btn = document.getElementById('shareBtn');
+      btn.textContent = 'Copied Link!';
+      setTimeout(() => (btn.textContent = 'Share Link'), 2000);
+    });
+
+    // Auth Modal Handlers
+    document.getElementById('authBtn').addEventListener('click', () => {
+      if (!sb) {
+        alert('Add your Supabase Publishable/Anon key in index.html first to enable cloud accounts.');
+        return;
+      }
+      document.getElementById('authFeedback').textContent = '';
+      document.getElementById('authModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeAuthModalBtn').addEventListener('click', () => {
+      document.getElementById('authModal').classList.add('hidden');
+    });
+
+    document.getElementById('doSignUpBtn').addEventListener('click', async () => {
+      const displayName = document.getElementById('authDisplayName').value.trim() || 'WAV';
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const fb = document.getElementById('authFeedback');
+
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } }
+      });
+
+      if (error) {
+        fb.textContent = error.message;
+      } else {
+        if (data.user) {
+          await sb.from('profiles').upsert({ id: data.user.id, display_name: displayName });
+        }
+        fb.textContent = 'Account created! You can now close this modal or check your email if confirmation is enabled.';
+        setTimeout(() => document.getElementById('authModal').classList.add('hidden'), 1200);
+      }
+    });
+
+    document.getElementById('doSignInBtn').addEventListener('click', async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const fb = document.getElementById('authFeedback');
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        fb.textContent = error.message;
+      } else {
+        document.getElementById('authModal').classList.add('hidden');
+        await fetchCloudSnapshots();
+      }
+    });
+
+    document.getElementById('signOutBtn').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+    });
+
+    document.getElementById('syncCloudBtn').addEventListener('click', fetchCloudSnapshots);
+
+    init();
+  </script>
+</body>
+</html>
