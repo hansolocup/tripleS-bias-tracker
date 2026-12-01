@@ -94,10 +94,13 @@
 
     <!-- User Status Banner -->
     <div id="userStatusBar" class="hidden bg-gradient-to-r from-pink-950/50 via-purple-950/50 to-cyan-950/50 border-t border-fuchsia-500/20 px-4 py-1.5 text-xs text-zinc-200">
-      <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <span id="userStatusText">Signed in</span>
         <div class="flex items-center gap-3">
-          <button id="syncCloudBtn" class="text-cyan-300 hover:underline font-semibold">Refresh Cloud Lists</button>
+          <button id="togglePublicBtn" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 font-semibold transition">
+            Publish to Community
+          </button>
+          <button id="syncCloudBtn" class="text-cyan-300 hover:underline font-semibold">Refresh Cloud</button>
           <button id="signOutBtn" class="text-pink-300 hover:text-white">Sign Out</button>
         </div>
       </div>
@@ -116,7 +119,7 @@
         Track Your tripleS Bias Journey
       </h2>
       <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto mb-8">
-        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to publish your bias list to the Community feed.
+        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to save privately to the cloud—and optionally share your list to the Community tab.
       </p>
 
       <div class="grid sm:grid-cols-3 gap-4 text-left">
@@ -221,7 +224,7 @@
                 WAV Community Bias Lists
               </h2>
               <p class="text-xs text-zinc-400">
-                Sign in and save a ranking to publish your list here automatically. Click any card to view their full S1–S24 race.
+                Only lists where the owner opted in to <strong>Publish to Community</strong> appear here. Click any card to view their full S1–S24 race.
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -264,16 +267,25 @@
           <input id="inputNote" type="text" placeholder="e.g. post concert, Badge War 4" class="w-full bg-zinc-950 border border-zinc-700 focus:border-purple-400 rounded-lg px-3 py-1.5 text-sm text-white outline-none" />
         </div>
 
+        <!-- Optional Community Visibility Toggle -->
+        <label id="publishCheckboxRow" class="flex items-center justify-between bg-zinc-950/90 border border-emerald-500/25 px-3 py-2 rounded-xl cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-emerald-300">Share to Community Tab</div>
+            <div id="publishCheckboxSub" class="text-[11px] text-zinc-400">Off by default — keep private unless checked</div>
+          </div>
+          <input id="inputIsPublic" type="checkbox" class="w-4 h-4 accent-emerald-400 cursor-pointer" />
+        </label>
+
         <div class="flex items-center justify-between pt-1">
           <span class="text-xs text-zinc-400">Drag rows or use ▲/▼ to order #1 to #24:</span>
           <button id="resetSOrderBtn" type="button" class="text-xs text-cyan-300 hover:underline">Reset S1–S24</button>
         </div>
 
-        <div id="sortableMemberList" class="space-y-1 max-h-72 overflow-y-auto pr-1"></div>
+        <div id="sortableMemberList" class="space-y-1 max-h-64 overflow-y-auto pr-1"></div>
       </div>
 
       <div class="p-4 border-t border-zinc-800 flex items-center justify-between bg-zinc-950/90">
-        <span id="cloudSaveHint" class="text-[11px] text-zinc-400">Saves locally (Sign in to publish to Community)</span>
+        <span id="cloudSaveHint" class="text-[11px] text-zinc-400">Saves locally (Sign in for cloud backup)</span>
         <div class="flex items-center gap-2">
           <button id="cancelAddModalBtn" class="px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white">Cancel</button>
           <button id="saveRankingBtn" class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs font-bold px-4 py-2 rounded-lg">
@@ -292,12 +304,12 @@
         <button id="closeAuthModalBtn" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-zinc-400">
-        Sign in or create an account to publish your S1–S24 bias snapshots to the Community tab and sync across devices.
+        Sign in or create an account to back up your S1–S24 bias snapshots privately or optionally publish them to the Community tab.
       </p>
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-zinc-400 mb-1">Display Name (shown in Community)</label>
+          <label class="block text-xs text-zinc-400 mb-1">Display Name</label>
           <input id="authDisplayName" type="text" placeholder="e.g. tripleSfan123" class="w-full bg-zinc-950 border border-zinc-700 focus:border-pink-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
         </div>
         <div>
@@ -440,18 +452,47 @@
       const statusBar = document.getElementById('userStatusBar');
       const statusText = document.getElementById('userStatusText');
       const saveHint = document.getElementById('cloudSaveHint');
+      const pubSub = document.getElementById('publishCheckboxSub');
 
       if (user) {
         const name = user.user_metadata?.display_name || user.email;
         authBtn.classList.add('hidden');
         statusBar.classList.remove('hidden');
-        statusText.textContent = `Signed in as ${name} · Publishing to Community`;
+        statusText.textContent = `Signed in as ${name}`;
         document.getElementById('inputProfileName').value = name;
-        if (saveHint) saveHint.textContent = '✓ Will publish directly to Community tab';
+        if (saveHint) saveHint.textContent = '✓ Cloud sync active';
+        if (pubSub) pubSub.textContent = 'Unchecked = private cloud backup · Checked = visible in Community';
       } else {
         authBtn.classList.remove('hidden');
         statusBar.classList.add('hidden');
-        if (saveHint) saveHint.textContent = 'Saves locally (Sign in to publish to Community)';
+        if (saveHint) saveHint.textContent = 'Saves locally (Sign in for cloud backup)';
+        if (pubSub) pubSub.textContent = 'Sign in first to publish lists to the Community tab';
+      }
+      updateVisibilityButton();
+    }
+
+    function updateVisibilityButton() {
+      const btn = document.getElementById('togglePublicBtn');
+      if (!btn || !currentUser || !activeProfile || !allData[activeProfile]) {
+        if (btn) btn.classList.add('hidden');
+        return;
+      }
+
+      const snaps = allData[activeProfile];
+      const ownCloudSnaps = snaps.filter(s => s.source === 'cloud' && s.userId === currentUser.id);
+      if (ownCloudSnaps.length === 0) {
+        btn.classList.add('hidden');
+        return;
+      }
+
+      btn.classList.remove('hidden');
+      const currentlyPublic = ownCloudSnaps.some(s => s.isPublic);
+      if (currentlyPublic) {
+        btn.textContent = '🌐 Public in Community (Click to Make Private)';
+        btn.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/25 hover:bg-rose-500/25 text-emerald-200 hover:text-rose-200 border border-emerald-400/40 font-semibold transition';
+      } else {
+        btn.textContent = '🔒 Private (Click to Publish to Community)';
+        btn.className = 'px-2.5 py-0.5 rounded-full bg-zinc-800 hover:bg-emerald-500/25 text-zinc-200 hover:text-emerald-200 border border-zinc-600 font-semibold transition';
       }
     }
 
@@ -467,15 +508,24 @@
         return;
       }
 
+      // Remove stale cloud entries before re-merging fresh cloud data
+      Object.keys(allData).forEach(owner => {
+        allData[owner] = allData[owner].filter(s => s.source !== 'cloud');
+        if (allData[owner].length === 0) delete allData[owner];
+      });
+
       if (data && data.length > 0) {
         const cloudGrouped = {};
         data.forEach(row => {
           const owner = row.display_name || 'Community User';
           if (!cloudGrouped[owner]) cloudGrouped[owner] = [];
           cloudGrouped[owner].push({
+            id: row.id,
+            userId: row.user_id,
             date: row.snapshot_date,
             note: row.era_note || '',
             ranks: row.rankings,
+            isPublic: Boolean(row.is_public),
             source: 'cloud'
           });
         });
@@ -483,18 +533,19 @@
         Object.entries(cloudGrouped).forEach(([owner, snaps]) => {
           allData[owner] = snaps;
         });
-        renderApp();
       }
+      renderApp();
     }
 
-    async function saveSnapshotToCloud(displayName, date, note, ranks) {
+    async function saveSnapshotToCloud(displayName, date, note, ranks, isPublic) {
       if (!sb || !currentUser) return false;
       const { error } = await sb.from('bias_snapshots').insert({
         user_id: currentUser.id,
         display_name: displayName,
         snapshot_date: date,
         era_note: note,
-        rankings: ranks
+        rankings: ranks,
+        is_public: isPublic
       });
       if (error) {
         alert('Cloud save error: ' + error.message);
@@ -542,6 +593,7 @@
         dashboard.classList.add('hidden');
         profileSelect.classList.add('hidden');
         shareBtn.classList.add('hidden');
+        updateVisibilityButton();
         return;
       }
 
@@ -556,8 +608,10 @@
 
       profileSelect.innerHTML = profiles.map(p => {
         const count = allData[p].length;
+        const isPublic = allData[p].some(s => s.source === 'cloud' && s.isPublic);
         const isCloud = allData[p].some(s => s.source === 'cloud');
-        return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${isCloud ? '🌐 ' : ''}${escapeHtml(p)} (${count})</option>`;
+        const prefix = isPublic ? '🌐 ' : isCloud ? '🔒 ' : '';
+        return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${prefix}${escapeHtml(p)} (${count})</option>`;
       }).join('');
 
       const snapshots = allData[activeProfile];
@@ -565,6 +619,7 @@
         activeSnapshotIdx = snapshots.length - 1;
       }
 
+      updateVisibilityButton();
       renderRaceView(snapshots);
       renderTrajectoryView(snapshots);
       renderCompareView();
@@ -731,35 +786,36 @@
       const badge = document.getElementById('communityCountBadge');
       const query = (document.getElementById('communitySearch')?.value || '').trim().toLowerCase();
 
-      const cloudProfiles = Object.keys(allData).filter(name =>
-        Array.isArray(allData[name]) && allData[name].some(s => s.source === 'cloud')
+      // Only show profiles that have at least one snapshot opted into isPublic
+      const publicProfiles = Object.keys(allData).filter(name =>
+        Array.isArray(allData[name]) && allData[name].some(s => s.source === 'cloud' && s.isPublic)
       );
 
-      if (badge) badge.textContent = cloudProfiles.length;
+      if (badge) badge.textContent = publicProfiles.length;
 
-      if (cloudProfiles.length === 0) {
+      if (publicProfiles.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full py-12 text-center space-y-2 bg-zinc-950/60 rounded-xl border border-zinc-800/80 p-6">
-            <p class="text-sm font-semibold text-zinc-200">No Community Lists Published Yet</p>
+            <p class="text-sm font-semibold text-zinc-200">No Public Community Lists Yet</p>
             <p class="text-xs text-zinc-400 max-w-md mx-auto">
-              Click <strong>Sign In / Sign Up</strong> in the top bar, create an account, and click <strong>+ Add Ranking</strong> to be the first WAV featured here!
+              Sharing is optional! Sign in, click <strong>+ Add Ranking</strong>, and check <strong>Share to Community Tab</strong> if you want your list showcased here.
             </p>
           </div>
         `;
         return;
       }
 
-      const filtered = cloudProfiles.filter(name => {
+      const filtered = publicProfiles.filter(name => {
         if (!query) return true;
-        const snaps = allData[name];
-        const latest = snaps[snaps.length - 1];
+        const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
+        const latest = publicSnaps[publicSnaps.length - 1];
         const top1 = MEMBERS.find(m => latest.ranks[m.name] === 1)?.name.toLowerCase() || '';
         return name.toLowerCase().includes(query) || top1.includes(query);
       });
 
       grid.innerHTML = filtered.map(name => {
-        const snaps = allData[name];
-        const latest = snaps[snaps.length - 1];
+        const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
+        const latest = publicSnaps[publicSnaps.length - 1];
         const top5 = MEMBERS
           .map(m => ({ ...m, rank: latest.ranks[m.name] || 24 }))
           .sort((a, b) => a.rank - b.rank)
@@ -774,7 +830,7 @@
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <h3 class="font-bold text-white text-sm">${escapeHtml(name)}</h3>
                   </div>
-                  <p class="text-[11px] text-zinc-400 mt-0.5">${snaps.length} snapshot${snaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">${publicSnaps.length} public snapshot${publicSnaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
                 </div>
                 ${latest.note ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">${escapeHtml(latest.note)}</span>` : ''}
               </div>
@@ -833,7 +889,7 @@
                   }
                 }
                 if (Object.keys(ranks).length === 24) {
-                  snapshots.push({ date: dateStr, note, ranks, source: 'local' });
+                  snapshots.push({ date: dateStr, note, ranks, source: 'local', isPublic: false });
                 }
               }
             }
@@ -887,6 +943,10 @@
     // =========================================================================
     function openAddModal() {
       document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10);
+      const pubCheckbox = document.getElementById('inputIsPublic');
+      pubCheckbox.disabled = !currentUser;
+      if (!currentUser) pubCheckbox.checked = false;
+
       if (activeProfile && allData[activeProfile]?.length) {
         const latest = allData[activeProfile][allData[activeProfile].length - 1];
         modalOrder = [...MEMBERS]
@@ -894,6 +954,9 @@
           .map(m => m.name);
         if (!document.getElementById('inputProfileName').value) {
           document.getElementById('inputProfileName').value = activeProfile;
+        }
+        if (currentUser && typeof latest.isPublic === 'boolean') {
+          pubCheckbox.checked = latest.isPublic;
         }
       } else {
         modalOrder = MEMBERS.map(m => m.name);
@@ -1017,6 +1080,25 @@
     document.getElementById('communitySearch').addEventListener('input', renderCommunityView);
     document.getElementById('refreshCommunityBtn').addEventListener('click', fetchCloudSnapshots);
 
+    document.getElementById('togglePublicBtn').addEventListener('click', async () => {
+      if (!sb || !currentUser || !activeProfile || !allData[activeProfile]) return;
+      const ownSnaps = allData[activeProfile].filter(s => s.source === 'cloud' && s.userId === currentUser.id);
+      if (ownSnaps.length === 0) return;
+
+      const nextPublicState = !ownSnaps.some(s => s.isPublic);
+      const { error } = await sb
+        .from('bias_snapshots')
+        .update({ is_public: nextPublicState })
+        .eq('user_id', currentUser.id)
+        .eq('display_name', activeProfile);
+
+      if (error) {
+        alert('Could not update visibility: ' + error.message);
+        return;
+      }
+      await fetchCloudSnapshots();
+    });
+
     document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
     document.getElementById('startCreateBtn').addEventListener('click', openAddModal);
     document.getElementById('closeAddModalBtn').addEventListener('click', () => document.getElementById('addModal').classList.add('hidden'));
@@ -1030,10 +1112,11 @@
       const profileName = document.getElementById('inputProfileName').value.trim() || 'My Bias List';
       const date = document.getElementById('inputDate').value || new Date().toISOString().slice(0, 10);
       const note = document.getElementById('inputNote').value.trim();
+      const isPublic = currentUser ? document.getElementById('inputIsPublic').checked : false;
       const ranks = Object.fromEntries(modalOrder.map((name, idx) => [name, idx + 1]));
 
       if (!allData[profileName]) allData[profileName] = [];
-      allData[profileName].push({ date, note, ranks, source: currentUser ? 'cloud' : 'local' });
+      allData[profileName].push({ date, note, ranks, source: currentUser ? 'cloud' : 'local', isPublic });
       allData[profileName].sort((a, b) => a.date.localeCompare(b.date));
 
       activeProfile = profileName;
@@ -1041,7 +1124,7 @@
       saveLocal();
 
       if (currentUser && sb) {
-        await saveSnapshotToCloud(profileName, date, note, ranks);
+        await saveSnapshotToCloud(profileName, date, note, ranks, isPublic);
       }
 
       document.getElementById('addModal').classList.add('hidden');
