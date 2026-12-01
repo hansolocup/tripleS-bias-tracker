@@ -405,14 +405,14 @@
           <div id="photoManagerPanel" class="hidden bg-zinc-950/95 border border-cyan-500/30 rounded-2xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-xs sm:text-sm font-bold text-cyan-200">Customize Sorter Card Photos (Apollo Cream02 356A)</h3>
+                <h3 class="text-xs sm:text-sm font-bold text-cyan-200">Customize Sorter Card Photos (Cream02 356A)</h3>
                 <p class="text-[11px] text-zinc-400">
-                  Open <a href="https://apollo.cafe/?artist=tripleS&season=Cream02&collectionNo=356A" target="_blank" rel="noopener" class="text-cyan-300 underline">Apollo Cream02 356A</a>, right-click any Objekt card → <strong>Copy image address</strong>, and paste it for that member below.
+                  Pick a `.webp`/image file from your device or paste a URL for each member below—saved automatically in your browser.
                 </p>
               </div>
               <button id="resetPhotosBtn" type="button" class="text-xs text-rose-300 hover:underline">Reset Photos</button>
             </div>
-            <div id="photoInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+            <div id="photoInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1"></div>
           </div>
 
           <!-- Progress Bar -->
@@ -696,6 +696,14 @@
       const savedPhotos = localStorage.getItem(PHOTO_STORAGE_KEY);
       if (savedPhotos) customMemberPhotos = JSON.parse(savedPhotos);
     } catch (e) {}
+
+    function persistCustomPhotos() {
+      try {
+        localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(customMemberPhotos));
+      } catch (e) {
+        alert('Image file was too large for browser storage. Try a smaller image or paste a direct image URL instead.');
+      }
+    }
 
     function getMemberPhoto(memberName) {
       return customMemberPhotos[memberName] || MEMBER_MAP[memberName]?.image || '';
@@ -1456,7 +1464,7 @@
     }
 
     // =========================================================================
-    // 7. BIAS SORTER (MERGE-SORT ENGINE + CUSTOM APOLLO CARD PHOTOS)
+    // 7. BIAS SORTER (MERGE-SORT ENGINE + FILE PICKER & CUSTOM CARD PHOTOS)
     // =========================================================================
     let sorterState = null;
 
@@ -1465,28 +1473,54 @@
       if (!grid) return;
       grid.innerHTML = MEMBERS.map(m => {
         const val = customMemberPhotos[m.name] || '';
+        const isDataUrl = val.startsWith('data:');
+        const displayVal = isDataUrl ? 'Uploaded file saved' : val;
         return `
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-2 space-y-1" style="border-left: 3px solid ${m.color};">
-            <label class="block text-[11px] font-bold text-zinc-200">${m.s} ${m.name}</label>
-            <input type="url" data-member="${m.name}" value="${escapeHtml(val)}"
-              placeholder="Paste image URL..."
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-2 space-y-1.5" style="border-left: 3px solid ${m.color};">
+            <div class="flex items-center justify-between gap-1">
+              <label class="text-[11px] font-bold text-zinc-200">${m.s} ${m.name}</label>
+              <label class="text-[10px] bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/30 px-1.5 py-0.5 rounded cursor-pointer transition">
+                Choose File
+                <input type="file" accept="image/*" data-member="${m.name}" class="photo-file-input hidden" />
+              </label>
+            </div>
+            <input type="text" data-member="${m.name}" value="${escapeHtml(displayVal)}"
+              placeholder="Or paste image URL..."
               class="photo-url-input w-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 rounded px-2 py-1 text-[11px] text-white outline-none" />
           </div>
         `;
       }).join('');
 
+      grid.querySelectorAll('.photo-file-input').forEach(fileInp => {
+        fileInp.addEventListener('change', () => {
+          const file = fileInp.files[0];
+          const member = fileInp.dataset.member;
+          if (!file || !member) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            customMemberPhotos[member] = ev.target.result;
+            persistCustomPhotos();
+            renderPhotoManager();
+            renderSorterUI();
+          };
+          reader.readAsDataURL(file);
+          fileInp.value = '';
+        });
+      });
+
       grid.querySelectorAll('.photo-url-input').forEach(inp => {
         inp.addEventListener('change', () => {
           const member = inp.dataset.member;
           const url = inp.value.trim();
-          if (url) {
-            customMemberPhotos[member] = url;
+          if (!url || url === 'Uploaded file saved') {
+            if (!url) {
+              delete customMemberPhotos[member];
+              persistCustomPhotos();
+            }
           } else {
-            delete customMemberPhotos[member];
+            customMemberPhotos[member] = url;
+            persistCustomPhotos();
           }
-          try {
-            localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(customMemberPhotos));
-          } catch (e) {}
           renderSorterUI();
         });
       });
@@ -2006,7 +2040,7 @@
     });
 
     document.getElementById('resetPhotosBtn').addEventListener('click', () => {
-      if (confirm('Clear all saved sorter card photo URLs?')) {
+      if (confirm('Clear all saved sorter card photos?')) {
         customMemberPhotos = {};
         try { localStorage.removeItem(PHOTO_STORAGE_KEY); } catch (e) {}
         renderPhotoManager();
