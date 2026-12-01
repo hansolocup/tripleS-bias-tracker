@@ -346,7 +346,7 @@
             <div id="dateTicks" class="flex justify-between text-[11px] text-zinc-400 mt-1.5 overflow-x-auto gap-2"></div>
           </div>
 
-          <div class="overflow-x-auto pb-8 border-b border-zinc-800/90">
+          <div class="overflow-x-auto pb-10 border-b border-zinc-800/90">
             <div id="raceBarsContainer" class="relative h-[22rem] sm:h-[26rem] w-full"></div>
           </div>
         </div>
@@ -990,8 +990,8 @@
               <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${badgeStyle}">${m.s}</span>
             </div>
             <span id="race-label-${m.name}"
-                  class="text-[10px] font-semibold mt-2 whitespace-nowrap transition-transform duration-200"
-                  style="color: ${light ? m.color : '#f4f4f5'};">${m.name}</span>
+                  class="text-[10px] font-bold mt-3.5 translate-y-1 whitespace-nowrap transition-transform duration-200"
+                  style="color: ${m.color}; text-shadow: 0 0 10px ${m.color}66;">${m.name}</span>
           </div>
         `;
       }).join('');
@@ -1064,7 +1064,7 @@
         colEl.style.opacity = isVisible ? '1' : '0';
         colEl.style.pointerEvents = isVisible ? 'auto' : 'none';
 
-        const pct = Math.max(14, Math.round(((25 - info.rank) / 24) * 82));
+        const pct = Math.max(14, Math.round(((25 - info.rank) / 24) * 80));
         barEl.style.height = `${pct}%`;
 
         rankEl.textContent = `#${info.rank}`;
@@ -1073,9 +1073,11 @@
         }`;
 
         if (labelEl) {
+          labelEl.style.color = m.color;
+          labelEl.style.textShadow = `0 0 10px ${m.color}66`;
           labelEl.className = topLimit === 24
-            ? 'text-[9px] sm:text-[10px] font-semibold mt-2 whitespace-nowrap -rotate-45 origin-top tracking-tight transition-transform duration-200'
-            : 'text-[11px] font-semibold mt-2 whitespace-nowrap transition-transform duration-200';
+            ? 'text-[9px] sm:text-[10px] font-bold mt-3.5 translate-y-1 whitespace-nowrap -rotate-45 origin-top tracking-tight transition-transform duration-200'
+            : 'text-[11px] font-bold mt-3.5 translate-y-0.5 whitespace-nowrap transition-transform duration-200';
         }
 
         if (prevSnap && info.delta > 0) {
