@@ -346,8 +346,8 @@
             <div id="dateTicks" class="flex justify-between text-[11px] text-zinc-400 mt-1.5 overflow-x-auto gap-2"></div>
           </div>
 
-          <div class="overflow-x-auto pb-2 border-b border-zinc-800/90">
-            <div id="raceBarsContainer" class="relative h-80 sm:h-96 w-full"></div>
+          <div class="overflow-x-auto pb-8 border-b border-zinc-800/90">
+            <div id="raceBarsContainer" class="relative h-[22rem] sm:h-[26rem] w-full"></div>
           </div>
         </div>
       </div>
@@ -989,7 +989,9 @@
                  style="height: 20%; background: linear-gradient(180deg, ${m.color}, ${m.color}cc); box-shadow: 0 0 18px ${m.color}4d;">
               <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${badgeStyle}">${m.s}</span>
             </div>
-            <span class="text-[11px] font-semibold mt-1.5 truncate max-w-full" style="color: ${light ? m.color : '#f4f4f5'};">${m.name}</span>
+            <span id="race-label-${m.name}"
+                  class="text-[10px] font-semibold mt-2 whitespace-nowrap transition-transform duration-200"
+                  style="color: ${light ? m.color : '#f4f4f5'};">${m.name}</span>
           </div>
         `;
       }).join('');
@@ -1044,7 +1046,7 @@
       const rankIndexMap = Object.fromEntries(ranked.map((m, idx) => [m.name, { ...m, posIdx: idx }]));
 
       const parentWidth = container.parentElement ? container.parentElement.clientWidth : 900;
-      const minColW = topLimit === 12 ? 56 : 38;
+      const minColW = topLimit === 12 ? 56 : 42;
       const colW = Math.max(minColW, Math.floor((parentWidth - 8) / topLimit));
       container.style.width = `${colW * topLimit}px`;
 
@@ -1054,6 +1056,7 @@
         const barEl = document.getElementById(`race-bar-${m.name}`);
         const rankEl = document.getElementById(`race-rank-${m.name}`);
         const deltaEl = document.getElementById(`race-delta-${m.name}`);
+        const labelEl = document.getElementById(`race-label-${m.name}`);
 
         const isVisible = info.posIdx < topLimit;
         colEl.style.width = `${colW}px`;
@@ -1061,13 +1064,19 @@
         colEl.style.opacity = isVisible ? '1' : '0';
         colEl.style.pointerEvents = isVisible ? 'auto' : 'none';
 
-        const pct = Math.max(14, Math.round(((25 - info.rank) / 24) * 86));
+        const pct = Math.max(14, Math.round(((25 - info.rank) / 24) * 82));
         barEl.style.height = `${pct}%`;
 
         rankEl.textContent = `#${info.rank}`;
         rankEl.className = `text-[11px] font-extrabold mb-1 ${
           info.rank === 1 ? 'text-amber-300' : info.rank === 2 ? 'text-pink-300' : info.rank === 3 ? 'text-cyan-300' : 'text-zinc-300'
         }`;
+
+        if (labelEl) {
+          labelEl.className = topLimit === 24
+            ? 'text-[9px] sm:text-[10px] font-semibold mt-2 whitespace-nowrap -rotate-45 origin-top tracking-tight transition-transform duration-200'
+            : 'text-[11px] font-semibold mt-2 whitespace-nowrap transition-transform duration-200';
+        }
 
         if (prevSnap && info.delta > 0) {
           deltaEl.textContent = `▲+${info.delta}`;
