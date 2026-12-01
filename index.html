@@ -201,7 +201,7 @@
           Track Your tripleS Bias Journey
         </h2>
         <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto">
-          Create your own S1–S24 rankings, use the pairwise Bias Sorter, import an Excel spreadsheet, or sign in to manage your cloud lists.
+          Create your own S1–S24 rankings, use the Bias Sorter, import an Excel spreadsheet, or sign in to manage your cloud lists.
         </p>
       </div>
 
@@ -376,19 +376,22 @@
         </div>
       </div>
 
-      <!-- VIEW 3: PAIRWISE BIAS SORTER -->
+      <!-- VIEW 3: BIAS SORTER -->
       <div id="view-sorter" class="hidden space-y-4">
         <div class="rainbow-border rounded-2xl p-4 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-pink-300 via-fuchsia-200 to-cyan-300 bg-clip-text text-transparent">
-                tripleS Pairwise Bias Sorter (S1–S24)
+                tripleS Bias Sorter (S1–S24)
               </h2>
               <p class="text-xs text-zinc-400">
                 Pick who you prefer in each matchup (or use keyboard arrows <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">↓</kbd> <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">→</kbd>) to build your full #1–#24 ranking.
               </p>
             </div>
             <div class="flex items-center gap-2">
+              <button id="togglePhotoManagerBtn" type="button" class="bg-zinc-900 hover:bg-zinc-800 text-cyan-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-cyan-500/30 transition">
+                Card Photos (Cream02 356A)
+              </button>
               <button id="sorterUndoBtn" class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-zinc-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-700 transition" disabled>
                 ↩ Undo
               </button>
@@ -396,6 +399,20 @@
                 Restart Sort
               </button>
             </div>
+          </div>
+
+          <!-- Collapsible Apollo Objekt Photo Manager -->
+          <div id="photoManagerPanel" class="hidden bg-zinc-950/95 border border-cyan-500/30 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-cyan-200">Customize Sorter Card Photos (Apollo Cream02 356A)</h3>
+                <p class="text-[11px] text-zinc-400">
+                  Open <a href="https://apollo.cafe/?artist=tripleS&season=Cream02&collectionNo=356A" target="_blank" rel="noopener" class="text-cyan-300 underline">Apollo Cream02 356A</a>, right-click any Objekt card → <strong>Copy image address</strong>, and paste it for that member below.
+                </p>
+              </div>
+              <button id="resetPhotosBtn" type="button" class="text-xs text-rose-300 hover:underline">Reset Photos</button>
+            </div>
+            <div id="photoInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1"></div>
           </div>
 
           <!-- Progress Bar -->
@@ -413,10 +430,13 @@
           <div id="sorterArena" class="max-w-2xl mx-auto py-4">
             <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-stretch gap-3 sm:gap-4">
               <button id="sorterLeftCard" type="button"
-                class="group rounded-2xl p-6 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[210px] bg-zinc-950/90">
-                <span id="sorterLeftCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-3">S1</span>
+                class="group rounded-2xl p-5 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[290px] bg-zinc-950/90">
+                <img id="sorterLeftImg" alt=""
+                  class="w-32 h-44 sm:w-36 sm:h-48 rounded-xl object-cover object-top mb-3 border border-white/20 shadow-lg hidden"
+                  onerror="this.classList.add('hidden')" />
+                <span id="sorterLeftCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-2">S1</span>
                 <span id="sorterLeftName" class="text-2xl sm:text-3xl font-black tracking-tight">SeoYeon</span>
-                <span class="text-[11px] text-zinc-400 mt-3 group-hover:text-white transition">Click or press ←</span>
+                <span class="text-[11px] text-zinc-400 mt-2 group-hover:text-white transition">Click or press ←</span>
               </button>
 
               <div class="flex sm:flex-col items-center justify-center gap-2">
@@ -427,10 +447,13 @@
               </div>
 
               <button id="sorterRightCard" type="button"
-                class="group rounded-2xl p-6 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[210px] bg-zinc-950/90">
-                <span id="sorterRightCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-3">S2</span>
+                class="group rounded-2xl p-5 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[290px] bg-zinc-950/90">
+                <img id="sorterRightImg" alt=""
+                  class="w-32 h-44 sm:w-36 sm:h-48 rounded-xl object-cover object-top mb-3 border border-white/20 shadow-lg hidden"
+                  onerror="this.classList.add('hidden')" />
+                <span id="sorterRightCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-2">S2</span>
                 <span id="sorterRightName" class="text-2xl sm:text-3xl font-black tracking-tight">HyeRin</span>
-                <span class="text-[11px] text-zinc-400 mt-3 group-hover:text-white transition">Click or press →</span>
+                <span class="text-[11px] text-zinc-400 mt-2 group-hover:text-white transition">Click or press →</span>
               </button>
             </div>
           </div>
@@ -666,6 +689,17 @@
 
     const MEMBER_MAP = Object.fromEntries(MEMBERS.map(m => [m.name, m]));
     const STORAGE_KEY = 'triples_bias_tracker_v3_scoped';
+    const PHOTO_STORAGE_KEY = 'triples_sorter_custom_photos_v1';
+
+    let customMemberPhotos = {};
+    try {
+      const savedPhotos = localStorage.getItem(PHOTO_STORAGE_KEY);
+      if (savedPhotos) customMemberPhotos = JSON.parse(savedPhotos);
+    } catch (e) {}
+
+    function getMemberPhoto(memberName) {
+      return customMemberPhotos[memberName] || MEMBER_MAP[memberName]?.image || '';
+    }
 
     function isLightHex(hex) {
       const clean = hex.replace('#', '');
@@ -742,6 +776,7 @@
         loadGuestLocalIfSignedOut();
       }
 
+      renderPhotoManager();
       initSorter();
       renderApp();
     }
@@ -1421,9 +1456,41 @@
     }
 
     // =========================================================================
-    // 7. PAIRWISE BIAS SORTER (MERGE-SORT ENGINE + DIRECT SNAPSHOT SAVE)
+    // 7. BIAS SORTER (MERGE-SORT ENGINE + CUSTOM APOLLO CARD PHOTOS)
     // =========================================================================
     let sorterState = null;
+
+    function renderPhotoManager() {
+      const grid = document.getElementById('photoInputsGrid');
+      if (!grid) return;
+      grid.innerHTML = MEMBERS.map(m => {
+        const val = customMemberPhotos[m.name] || '';
+        return `
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-2 space-y-1" style="border-left: 3px solid ${m.color};">
+            <label class="block text-[11px] font-bold text-zinc-200">${m.s} ${m.name}</label>
+            <input type="url" data-member="${m.name}" value="${escapeHtml(val)}"
+              placeholder="Paste image URL..."
+              class="photo-url-input w-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 rounded px-2 py-1 text-[11px] text-white outline-none" />
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.photo-url-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const member = inp.dataset.member;
+          const url = inp.value.trim();
+          if (url) {
+            customMemberPhotos[member] = url;
+          } else {
+            delete customMemberPhotos[member];
+          }
+          try {
+            localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(customMemberPhotos));
+          } catch (e) {}
+          renderSorterUI();
+        });
+      });
+    }
 
     function cloneSorterState(st) {
       return {
@@ -1513,6 +1580,32 @@
       renderSorterUI();
     }
 
+    function applySorterCardAppearance(side, member) {
+      const card = document.getElementById(`sorter${side}Card`);
+      const img = document.getElementById(`sorter${side}Img`);
+      const code = document.getElementById(`sorter${side}Code`);
+      const nameEl = document.getElementById(`sorter${side}Name`);
+
+      card.style.borderColor = `${member.color}88`;
+      card.style.boxShadow = `0 0 28px ${member.color}26`;
+      code.textContent = member.s;
+      code.style.backgroundColor = member.color;
+      code.style.color = isLightHex(member.color) ? '#09090d' : '#ffffff';
+      nameEl.textContent = member.name;
+      nameEl.style.color = member.color;
+
+      const photoUrl = getMemberPhoto(member.name);
+      if (photoUrl) {
+        img.src = photoUrl;
+        img.alt = `${member.s} ${member.name}`;
+        img.style.borderColor = `${member.color}88`;
+        img.classList.remove('hidden');
+      } else {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+      }
+    }
+
     function renderSorterUI() {
       const arenaEl = document.getElementById('sorterArena');
       const resultEl = document.getElementById('sorterResultPanel');
@@ -1538,10 +1631,12 @@
 
         document.getElementById('sorterRankedGrid').innerHTML = sorterState.finalOrder.map((name, idx) => {
           const m = MEMBER_MAP[name];
+          const photoUrl = getMemberPhoto(name);
           return `
             <div class="flex items-center justify-between bg-zinc-950/90 border border-zinc-800 px-2.5 py-2 rounded-xl text-xs" style="border-left: 3px solid ${m.color};">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-extrabold text-amber-300">#${idx + 1}</span>
+                ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="" class="w-5 h-6 rounded object-cover object-top shrink-0" onerror="this.remove()" />` : ''}
                 <span class="font-semibold text-zinc-100 truncate">${m.name}</span>
               </div>
               <span class="text-[10px] text-zinc-500 font-bold ml-1">${m.s}</span>
@@ -1559,30 +1654,8 @@
       pctLabel.textContent = `${pct}% sorted`;
       barEl.style.width = `${pct}%`;
 
-      const leftM = MEMBER_MAP[sorterState.left[0]];
-      const rightM = MEMBER_MAP[sorterState.right[0]];
-
-      const leftCard = document.getElementById('sorterLeftCard');
-      const leftCode = document.getElementById('sorterLeftCode');
-      const leftName = document.getElementById('sorterLeftName');
-      leftCard.style.borderColor = `${leftM.color}88`;
-      leftCard.style.boxShadow = `0 0 28px ${leftM.color}26`;
-      leftCode.textContent = leftM.s;
-      leftCode.style.backgroundColor = leftM.color;
-      leftCode.style.color = isLightHex(leftM.color) ? '#09090d' : '#ffffff';
-      leftName.textContent = leftM.name;
-      leftName.style.color = leftM.color;
-
-      const rightCard = document.getElementById('sorterRightCard');
-      const rightCode = document.getElementById('sorterRightCode');
-      const rightName = document.getElementById('sorterRightName');
-      rightCard.style.borderColor = `${rightM.color}88`;
-      rightCard.style.boxShadow = `0 0 28px ${rightM.color}26`;
-      rightCode.textContent = rightM.s;
-      rightCode.style.backgroundColor = rightM.color;
-      rightCode.style.color = isLightHex(rightM.color) ? '#09090d' : '#ffffff';
-      rightName.textContent = rightM.name;
-      rightName.style.color = rightM.color;
+      applySorterCardAppearance('Left', MEMBER_MAP[sorterState.left[0]]);
+      applySorterCardAppearance('Right', MEMBER_MAP[sorterState.right[0]]);
     }
 
     // =========================================================================
@@ -1925,6 +1998,19 @@
     window.addEventListener('resize', () => {
       if (activeProfile && allData[activeProfile]) {
         renderRaceView(allData[activeProfile]);
+      }
+    });
+
+    document.getElementById('togglePhotoManagerBtn').addEventListener('click', () => {
+      document.getElementById('photoManagerPanel').classList.toggle('hidden');
+    });
+
+    document.getElementById('resetPhotosBtn').addEventListener('click', () => {
+      if (confirm('Clear all saved sorter card photo URLs?')) {
+        customMemberPhotos = {};
+        try { localStorage.removeItem(PHOTO_STORAGE_KEY); } catch (e) {}
+        renderPhotoManager();
+        renderSorterUI();
       }
     });
 
