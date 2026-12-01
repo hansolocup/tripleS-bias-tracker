@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>tripleS Bias Tracker — Public Community Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for browser-side .xlsx import & export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <!-- LZ-String for zero-backend compressed shareable URLs -->
+  <script src="https://cdn.jsdelivr.net/npm/lz-string/libs/lz-string.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f111a;
+      --card-bg: #151926;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Racing bar smooth vertical movement */
+    .race-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      will-change: transform, opacity;
+    }
+    .race-bar-fill {
+      transition: width 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: width;
+    }
+
+    /* Subtle halo for SoHyun #1034a6 on dark background */
+    .sohyun-glow {
+      box-shadow: 0 0 0 1px rgba(130, 165, 255, 0.75), 0 0 14px rgba(59, 130, 246, 0.45);
+    }
+
+    /* Range slider styling */
+    input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      margin-top: -6px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    .bump-line {
+      transition: opacity 0.22s ease, stroke-width 0.22s ease;
+    }
+    .bump-node {
+      transition: opacity 0.22s ease, r 0.2s ease;
+    }
+    .drag-over {
+      border-color: #38bdf8 !important;
+      background-color: rgba(56, 189, 248, 0.12) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Notification Banner (No alert() used anywhere) -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div id="toast-content" class="bg-[#131926] border border-sky-400/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+      <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+      <span id="toast-text">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-[#0f111a]/90 border-b border-white/[0.08]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+
+      <!-- Row 1: Brand + Data Management Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-fuchsia-500 to-amber-300 p-[1.5px] shadow-lg shadow-fuchsia-500/15 shrink-0">
+            <div class="w-full h-full bg-[#151926] rounded-[10.5px] flex items-center justify-center font-black text-xs tracking-tighter text-white">
+              S1–24
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                tripleS Bias Tracker
+              </h1>
+              <span id="storage-badge" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-white/[0.07] text-slate-300 border border-white/10">
+                Ready
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400">
+              Build, track, compare &amp; share S1–S24 bias rankings
+            </p>
+          </div>
+        </div>
+
+        <!-- Data Actions: Add Ranking, Upload .xlsx, Share Link, Export .xlsx, Clear -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openAddModal()"
+            class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/20 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="btn-add-label">Create Ranking</span>
+          </button>
+
+          <label class="px-3 py-2 rounded-xl bg-[#151926] hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Upload .xlsx</span>
+            <input type="file" id="xlsx-upload-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
+          </label>
+
+          <button id="btn-share-link" onclick="copyShareLink()"
+            class="hidden px-3 py-2 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/35 text-fuchsia-200 font-bold text-xs flex items-center gap-1.5 transition"
+            title="Generate a compressed shareable URL for your current charts">
+            <svg class="w-4 h-4 text-fuchsia-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>Copy Share Link</span>
+          </button>
+
+          <button id="btn-export-xlsx" onclick="exportToExcel()"
+            class="hidden px-3 py-2 rounded-xl bg-[#151926] hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition"
+            title="Download updated multi-sheet Excel file">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">Export .xlsx</span>
+          </button>
+
+          <button id="btn-reset-data" onclick="confirmResetData()"
+            class="hidden px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-xs transition"
+            title="Clear all saved data and return to start screen">
+            Clear Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Profile Switcher Pills + View Mode Tabs (Hidden when empty) -->
+      <div id="header-nav-bar" class="hidden flex-col lg:flex-row lg:items-center justify-between gap-2.5 pt-2 border-t border-white/[0.06]">
+        <!-- Person Switcher -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1 shrink-0">Profile:</span>
+          <div id="profile-pills" class="flex items-center gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="flex items-center bg-[#151926] p-1 rounded-xl border border-white/[0.08] self-start lg:self-auto shrink-0">
+          <button id="tab-race" onclick="switchMode('race')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-slate-950 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h18m-18 4h11m-11 4h15" />
+            </svg>
+            Bias Race
+          </button>
+          <button id="tab-bump" onclick="switchMode('bump')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+            </svg>
+            Trajectory Explorer
+          </button>
+          <button id="tab-compare" onclick="switchMode('compare')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Group Compare
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shared Link Banner (Shown when viewing someone else's #data=... link) -->
+  <div id="shared-link-banner" class="hidden bg-gradient-to-r from-fuchsia-500/20 via-sky-500/20 to-amber-400/20 border-b border-fuchsia-400/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-slate-100 font-semibold">
+        <span class="px-2 py-0.5 rounded-full bg-fuchsia-500 text-white text-[10px] font-black uppercase tracking-wider">Shared Link</span>
+        <span>You are viewing a shared tripleS bias tracker! Want to keep or edit it on this device?</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="saveSharedToBrowser()" class="px-3 py-1.5 rounded-lg bg-white text-slate-950 font-extrabold hover:bg-slate-200 transition">
+          Save to My Browser
+        </button>
+        <button onclick="dismissSharedBanner()" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-300 hover:text-white font-semibold transition">
+          Dismiss
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 0: ONBOARDING / EMPTY STATE (SHOWN WHEN NO DATA IS LOADED)     -->
+    <!-- =================================================================== -->
+    <section id="view-empty" class="py-6 sm:py-12 space-y-8">
+      <div class="max-w-3xl mx-auto text-center space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-bold">
+          <span>S1 SeoYeon &rarr; S24 JiYeon</span>
+          <span>&bull;</span>
+          <span>100% Browser-Based &amp; Private</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+          Track Your <span class="bg-gradient-to-r from-sky-400 via-fuchsia-400 to-amber-300 bg-clip-text text-transparent">tripleS</span> Bias Journey
+        </h2>
+        <p class="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          Build your personal S1–S24 ranking timeline from scratch, import an existing multi-sheet Excel spreadsheet, or generate a compressed share link to compare rankings with friends.
+        </p>
+      </div>
+
+      <!-- Three Action Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto">
+        <!-- Card 1: Create First Ranking -->
+        <div onclick="openAddModal()"
+          class="group cursor-pointer bg-[#151926] hover:bg-[#1a2030] border border-white/10 hover:border-sky-400/50 rounded-2xl p-6 shadow-xl transition-all flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 group-hover:scale-105 transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-white">Create Your First Ranking</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Reorder S1–S24 using drag-and-drop or quick arrows, add a date and era note (e.g., <em>Assemble25</em> or <em>msnz concert</em>), and launch your Bias Race.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center gap-1.5 text-xs font-extrabold text-sky-400 group-hover:translate-x-1 transition">
+            <span>Open S1–S24 Builder</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Upload .xlsx Spreadsheet -->
+        <label
+          class="group cursor-pointer bg-[#151926] hover:bg-[#1a2030] border border-white/10 hover:border-emerald-400/50 rounded-2xl p-6 shadow-xl transition-all flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-white">Upload .xlsx Spreadsheet</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Drop in your Excel tracker. Every worksheet tab becomes a switchable profile with date columns automatically converted into animated charts.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center gap-1.5 text-xs font-extrabold text-emerald-400 group-hover:translate-x-1 transition">
+            <span>Choose .xlsx or .csv File</span>
+            <span>&rarr;</span>
+          </div>
+          <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
+        </label>
+
+        <!-- Card 3: Download Blank Excel Template -->
+        <div onclick="downloadBlankTemplate()"
+          class="group cursor-pointer bg-[#151926] hover:bg-[#1a2030] border border-white/10 hover:border-amber-400/50 rounded-2xl p-6 shadow-xl transition-all flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 group-hover:scale-105 transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-white">Download Blank Excel Template</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Prefer editing in Excel or Google Sheets? Download a formatted <code class="text-amber-200 font-mono-num">.xlsx</code> starter sheet with S1–S24 and example date headers.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center gap-1.5 text-xs font-extrabold text-amber-300 group-hover:translate-x-1 transition">
+            <span>Download Starter .xlsx</span>
+            <span>&rarr;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Official Member Color Palette Preview Strip -->
+      <div class="max-w-5xl mx-auto bg-[#151926] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">All 24 Members &amp; Official Chart Colors Ready</span>
+          <span class="text-[11px] font-mono-num text-slate-500">S1 – S24</span>
+        </div>
+        <div id="empty-member-palette" class="flex flex-wrap gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: BIAS RACE (ANIMATED SURVIVAL BAR CHART)                     -->
+    <!-- =================================================================== -->
+    <section id="view-race" class="hidden space-y-5">
+          <!-- Controls: Top N, Speed, Prev/Next -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center bg-[#0f111a] p-1 rounded-xl border border-white/[0.07]">
+              <button onclick="setVisibleCount(10)" id="count-10" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white transition">Top 10</button>
+              <button onclick="setVisibleCount(12)" id="count-12" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 12</button>
+              <button onclick="setVisibleCount(24)" id="count-24" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">All 24</button>
+            </div>
+
+            <div class="flex items-center bg-[#0f111a] p-1 rounded-xl border border-white/[0.07]">
+              <button onclick="setSpeed(0.5)" id="speed-0.5" class="px-2 py-1.5 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white transition">0.5x</button>
+              <button onclick="setSpeed(1)" id="speed-1" class="px-2 py-1.5 rounded-lg text-xs font-mono-num font-bold bg-white/15 text-white transition">1x</button>
+              <button onclick="setSpeed(2)" id="speed-2" class="px-2 py-1.5 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white transition">2x</button>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button onclick="stepTimeline(-1)" class="p-2 rounded-xl bg-[#0f111a] hover:bg-white/10 border border-white/[0.07] text-slate-300 transition" title="Previous Update">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <button onclick="stepTimeline(1)" class="p-2 rounded-xl bg-[#0f111a] hover:bg-white/10 border border-white/[0.07] text-slate-300 transition" title="Next Update">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bump-member-pills" class="flex flex-wrap gap-1.5 pt-1 border-t border-white/[0.06]">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="bg-[#0f131c] border border-white/[0.08] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="bump-info-text" class="text-slate-300 font-medium"></span>
+        <span class="text-slate-500 font-mono-num">#1 at top &bull; #24 at bottom</span>
+      </div>
+
+      <div class="bg-[#0f131c] border border-white/[0.08] rounded-2xl p-3 sm:p-5 shadow-xl overflow-x-auto">
+        <div class="min-w-[1140px]">
+          <svg id="bump-svg" viewBox="0 0 1320 790" class="w-full h-auto select-none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: GROUP COMPARE (ALL FRIENDS SIDE-BY-SIDE & CONSENSUS RANK)   -->
+    <!-- =================================================================== -->
+    <section id="view-compare" class="hidden space-y-5">
+      <div class="bg-[#0f131c] border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">
+            Friend Group Comparison &amp; Consensus Ranking
+          </h2>
+          <p class="text-xs text-slate-400">
+            Comparing every profile's latest snapshot side-by-side plus combined average rank across all profiles.
+          </p>
+        </div>
+        <button onclick="openAddModal()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 font-bold text-xs self-start sm:self-auto transition">
+          + Add Another Friend's List
+        </button>
+      </div>
+
+      <!-- Side-by-Side Profile Top 5 Cards -->
+      <div id="compare-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Overall Group Consensus Leaderboard -->
+      <div class="bg-[#0f131c] border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+        <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-white">Overall Group Consensus (S1–S24)</h3>
+            <p class="text-xs text-slate-400">Ranked by lowest average position across each person's latest list</p>
+          </div>
+          <span id="consensus-profile-count" class="text-xs font-mono-num text-sky-300 bg-sky-500/15 px-2.5 py-1 rounded-lg border border-sky-400/25 font-bold">
+            6 Profiles
+          </span>
+        </div>
+        <div id="consensus-table-container" class="overflow-x-auto">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: + ADD RANKING / NEW PERSON (DRAG-AND-DROP + UP/DOWN BUILDER)   -->
+  <!-- ===================================================================== -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="bg-[#0f131c] border border-white/15 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Add New Ranking Snapshot or Person</h3>
+          <p class="text-xs text-slate-400">Drag rows or use arrows to rank #1 to #24, then save to your browser.</p>
+        </div>
+        <button onclick="closeAddModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Form Inputs -->
+      <div class="p-4 sm:p-5 border-b border-white/[0.08] bg-[#0a0d14] space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Profile / Person</label>
+            <select id="modal-person-select" onchange="handleModalPersonChange()"
+              class="w-full bg-[#131926] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-sky-400">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div id="modal-new-name-wrap" class="hidden">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-1">New Person's Name</label>
+            <input id="modal-new-name" type="text" placeholder="e.g. Alex"
+              class="w-full bg-[#131926] border border-sky-400/40 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-sky-400" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date (YYYY-MM-DD)</label>
+            <input id="modal-date" type="date"
+              class="w-full bg-[#131926] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono-num font-semibold text-white focus:outline-none focus:border-sky-400" />
+          </div>
+
+          <div id="modal-era-wrap">
+  <!-- Confirmation Modal for Clearing All Browser Data -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#151926] border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-extrabold text-white">Clear All Saved Data?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        This will delete all rankings and profiles stored in your browser and return you to the blank welcome screen. Make sure you have exported an <code class="text-amber-300">.xlsx</code> file or copied your share link first if you want a backup!
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300">
+          Keep Data
+        </button>
+        <button onclick="executeResetData()" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-xs font-extrabold text-white">
+          Yes, Clear Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MASTER MEMBER DEFINITIONS (S1-S24 & EXACT HEX COLORS)
+    // =========================================================================
+    const MEMBERS = [
+      { id: "SeoYeon", sNum: 1, color: "#1e90ff" },
+      { id: "HyeRin", sNum: 2, color: "#bf00ff" },
+      { id: "JiWoo", sNum: 3, color: "#fafa33" },
+      { id: "ChaeYeon", sNum: 4, color: "#00ff00" },
+      { id: "YooYeon", sNum: 5, color: "#ec118f" },
+      { id: "SooMin", sNum: 6, color: "#ef98aa" },
+      { id: "NaKyoung", sNum: 7, color: "#5f9ea0" },
+      { id: "YuBin", sNum: 8, color: "#ffe4e1" },
+      { id: "Kaede", sNum: 9, color: "#ffcc33" },
+      { id: "DaHyun", sNum: 10, color: "#fba0e3" },
+      { id: "Kotone", sNum: 11, color: "#ffdf00" },
+      { id: "YeonJi", sNum: 12, color: "#4169e1" },
+      { id: "Nien", sNum: 13, color: "#ffa343" },
+      { id: "SoHyun", sNum: 14, color: "#1034a6" },
+      { id: "Xinyu", sNum: 15, color: "#c80815" },
+      { id: "Mayu", sNum: 16, color: "#ffa089" },
+      { id: "Lynn", sNum: 17, color: "#ab62b4" },
+      { id: "JooBin", sNum: 18, color: "#b7f54a" },
+      { id: "HaYeon", sNum: 19, color: "#52d9bb" },
+      { id: "ShiOn", sNum: 20, color: "#ff428a" },
+      { id: "ChaeWon", sNum: 21, color: "#c7a3df" },
+      { id: "Sullin", sNum: 22, color: "#7bba8d" },
+      { id: "SeoAh", sNum: 23, color: "#cff4ff" },
+      { id: "JiYeon", sNum: 24, color: "#feaa61" }
+    ];
+
+    const MEMBER_MAP = Object.fromEntries(MEMBERS.map(m => [m.id, m]));
+    const MEMBER_LOOKUP_LOWER = Object.fromEntries(MEMBERS.map(m => [m.id.toLowerCase(), m.id]));
+
+    function orderToRanks(orderedIds) {
+      const ranks = {};
+      orderedIds.forEach((id, idx) => {
+        ranks[id] = idx + 1;
+      });
+      return ranks;
+    }
+
+    function ranksToOrder(ranksObj) {
+      return [...MEMBERS]
+        .sort((a, b) => (ranksObj[a.id] || 99) - (ranksObj[b.id] || 99))
+        .map(m => m.id);
+    }
+
+    const S_ORDER_BASELINE = {
+      date: "S-Order (S1–S24)",
+      note: "Official Reveal Order",
+      ranks: orderToRanks(MEMBERS.map(m => m.id))
+    };
+
+    // =========================================================================
+    // 2. ZERO PRELOADED DATA — PUBLIC EMPTY DEFAULT STATE
+    // =========================================================================
+    const STORAGE_KEY = "triples_public_bias_tracker_v1";
+
+    let profilesData = {};
+    let currentPerson = null;
+    let currentMode = "race";
+    let isViewingSharedUrl = false;
+    let stepIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    let playbackSpeed = 1;
+    let visibleCount = 10;
+    let pinnedMemberId = null;
+
+    // Bump chart state
+    let selectedBumpIds = new Set();
+    let hoveredBumpId = null;
+    let activePreset = "top5";
+
+    // Modal state
+    let modalOrder = [];
+    let draggedIndex = null;
+
+    function hasAnyProfiles() {
+      return Object.keys(profilesData).length > 0;
+    }
+
+    function loadInitialState() {
+      // 1. Check if URL contains compressed #data=... payload
+      const hash = window.location.hash || "";
+      if (hash.startsWith("#data=") && typeof LZString !== "undefined") {
+        try {
+          const encoded = hash.slice(6);
+          const jsonStr = LZString.decompressFromEncodedURIComponent(encoded);
+          if (jsonStr) {
+            const decoded = JSON.parse(jsonStr);
+            if (decoded && typeof decoded === "object" && Object.keys(decoded).length > 0) {
+              profilesData = decoded;
+              isViewingSharedUrl = true;
+              currentPerson = Object.keys(profilesData)[0];
+              document.getElementById("shared-link-banner").classList.remove("hidden");
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn("Could not parse shared URL data:", err);
+        }
+      }
+
+      // 2. Otherwise check localStorage
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+            profilesData = parsed;
+            currentPerson = Object.keys(profilesData)[0];
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read localStorage:", e);
+      }
+
+      // 3. Otherwise start completely clean (empty state)
+      profilesData = {};
+      currentPerson = null;
+    }
+
+    function saveProfilesToStorage() {
+      try {
+        if (hasAnyProfiles()) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(profilesData));
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (e) {
+        console.warn("Could not write localStorage:", e);
+      }
+      syncAppShellVisibility();
+    }
+
+    function saveSharedToBrowser() {
+      isViewingSharedUrl = false;
+      document.getElementById("shared-link-banner").classList.add("hidden");
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      saveProfilesToStorage();
+      showToast("Saved shared rankings to your browser!");
+    }
+
+    function dismissSharedBanner() {
+      document.getElementById("shared-link-banner").classList.add("hidden");
+    }
+
+    function syncAppShellVisibility() {
+      const active = hasAnyProfiles();
+      const navBar = document.getElementById("header-nav-bar");
+      const emptyView = document.getElementById("view-empty");
+      const btnShare = document.getElementById("btn-share-link");
+      const btnExport = document.getElementById("btn-export-xlsx");
+      const btnReset = document.getElementById("btn-reset-data");
+      const btnAddLabel = document.getElementById("btn-add-label");
+      const storageBadge = document.getElementById("storage-badge");
+
+      if (active) {
+        navBar.classList.remove("hidden");
+        navBar.classList.add("flex");
+        emptyView.classList.add("hidden");
+        btnShare.classList.remove("hidden");
+        btnExport.classList.remove("hidden");
+        btnReset.classList.remove("hidden");
+        btnAddLabel.textContent = "Add Ranking / Person";
+        const count = Object.keys(profilesData).length;
+        storageBadge.textContent = `${count} Profile${count === 1 ? "" : "s"}`;
+      } else {
+        navBar.classList.add("hidden");
+        navBar.classList.remove("flex");
+        emptyView.classList.remove("hidden");
+        document.getElementById("view-race").classList.add("hidden");
+        document.getElementById("view-bump").classList.add("hidden");
+        document.getElementById("view-compare").classList.add("hidden");
+        btnShare.classList.add("hidden");
+        btnExport.classList.add("hidden");
+        btnReset.classList.add("hidden");
+        btnAddLabel.textContent = "Create Ranking";
+        storageBadge.textContent = "Empty";
+      }
+    }
+
+    function getPersonTimeline(personName) {
+      const snaps = profilesData[personName] || [];
+      return [S_ORDER_BASELINE, ...snaps];
+    }
+
+    function getContrastText(hex) {
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.62 ? "#090d16" : "#ffffff";
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      document.getElementById("toast-text").textContent = msg;
+      banner.classList.remove("opacity-0", "translate-y-3");
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => {
+        banner.classList.add("opacity-0", "translate-y-3");
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. PROFILE SWITCHER & NAVIGATION
+    // =========================================================================
+    function renderProfilePills() {
+      if (!hasAnyProfiles()) return;
+      const container = document.getElementById("profile-pills");
+      const names = Object.keys(profilesData);
+      if (!currentPerson || !profilesData[currentPerson]) {
+        currentPerson = names[0];
+      }
+      document.getElementById("storage-badge").textContent = `${names.length} Profile${names.length === 1 ? "" : "s"}`;
+
+      container.innerHTML = names.map(name => {
+        const isActive = name === currentPerson && currentMode !== "compare";
+        const count = profilesData[name].length;
+        return `
+          <button onclick="selectPerson('${name.replace(/'/g, "\\'")}')"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5
+            ${isActive
+              ? "bg-sky-500 text-slate-950 border-sky-400 shadow-sm"
+              : "bg-[#0f131c] text-slate-300 border-white/[0.08] hover:bg-white/10 hover:text-white"}">
+            <span>${name}</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.2 rounded-full ${isActive ? "bg-slate-950/20 text-slate-950" : "bg-white/10 text-slate-400"}">${count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectPerson(name) {
+      if (isPlaying) togglePlay();
+      currentPerson = name;
+      pinnedMemberId = null;
+      stepIndex = 0;
+
+      if (currentMode === "compare") {
+        switchMode("race");
+      } else {
+        renderProfilePills();
+        buildRaceTimelineUI();
+        applyBumpPreset("top5");
+      }
+    }
+
+    function switchMode(mode) {
+      if (!hasAnyProfiles()) {
+        syncAppShellVisibility();
+        return;
+      }
+      currentMode = mode;
+      const views = {
+        race: document.getElementById("view-race"),
+        bump: document.getElementById("view-bump"),
+        compare: document.getElementById("view-compare")
+      };
+      const tabs = {
+        race: document.getElementById("tab-race"),
+        bump: document.getElementById("tab-bump"),
+        compare: document.getElementById("tab-compare")
+      };
+
+      Object.keys(views).forEach(k => {
+        if (k === mode) {
+          views[k].classList.remove("hidden");
+          tabs[k].className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-slate-950 shadow-sm";
+        } else {
+          views[k].classList.add("hidden");
+          tabs[k].className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white";
+        }
+      });
+
+      if (mode !== "race" && isPlaying) togglePlay();
+      renderProfilePills();
+
+      if (mode === "race") {
+        buildRaceTimelineUI();
+      } else if (mode === "bump") {
+        document.getElementById("bump-title").textContent = `${currentPerson}'s Trajectory Explorer (S1–S24 → Latest Update)`;
+        applyBumpPreset(activePreset === "custom" ? "top5" : activePreset);
+      } else if (mode === "compare") {
+        renderGroupCompare();
+      }
+    }
+
+    // =========================================================================
+    // 5. BIAS RACE VIEW
+    // =========================================================================
+    function initStaticRaceDOM() {
+      const stage = document.getElementById("race-bars-stage");
+      stage.innerHTML = MEMBERS.map(m => {
+        const textColor = getContrastText(m.color);
+        const isSoHyun = m.id === "SoHyun";
+        return `
+          <div id="race-row-${m.id}" onclick="pinMember('${m.id}')"
+            class="race-row h-[40px] flex items-center gap-2.5 cursor-pointer group px-1 rounded-xl">
+            <div id="race-badge-${m.id}"
+              class="w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-xs font-black shrink-0 border border-white/10 bg-[#07090e] text-slate-200">
+              #1
+            </div>
+            <div class="flex-1 h-8 bg-white/[0.035] rounded-xl relative overflow-hidden flex items-center">
+              <div id="race-fill-${m.id}"
+                class="race-bar-fill h-full rounded-xl flex items-center justify-between px-3 ${isSoHyun ? "sohyun-glow" : ""}"
+                style="background-color: ${m.color}; width: 50%;">
+                <div class="flex items-center gap-2 truncate">
+                  <span class="text-[11px] font-mono-num font-extrabold opacity-80" style="color: ${textColor};">S${m.sNum}</span>
+                  <span class="text-xs sm:text-sm font-extrabold tracking-tight truncate" style="color: ${textColor};">${m.id}</span>
+                </div>
+              </div>
+              <div class="ml-auto pr-2.5 pl-2 flex items-center gap-2 shrink-0">
+                <span id="race-delta-${m.id}" class="text-[11px] font-mono-num font-bold"></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const pinGrid = document.getElementById("quick-pin-grid");
+      pinGrid.innerHTML = MEMBERS.map(m => `
+        <button id="pin-btn-${m.id}" onclick="pinMember('${m.id}')"
+          class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#07090e] hover:bg-white/10 border border-white/[0.06] text-left transition truncate">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${m.id === "SoHyun" ? "ring-1 ring-blue-300" : ""}" style="background:${m.color}"></span>
+          <span class="text-[11px] font-semibold text-slate-200 truncate">${m.id}</span>
+        </button>
+      `).join("");
+    }
+
+    function buildRaceTimelineUI() {
+      const timeline = getPersonTimeline(currentPerson);
+      const slider = document.getElementById("race-slider");
+      slider.max = timeline.length - 1;
+      if (stepIndex >= timeline.length) stepIndex = timeline.length - 1;
+
+      const pillsContainer = document.getElementById("date-pills-container");
+      pillsContainer.innerHTML = timeline.map((item, idx) => {
+        const shortLabel = idx === 0 ? "S1–S24" : item.date;
+        const hasNote = item.note && idx > 0;
+        return `
+          <button id="date-pill-${idx}" onclick="jumpToStep(${idx}, true)"
+            class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-semibold border transition flex items-center gap-1.5 bg-[#07090e] text-slate-400 border-white/[0.06] hover:text-white">
+            <span>${shortLabel}</span>
+            ${hasNote ? `<span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400" title="${item.note}"></span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      renderRaceStep(stepIndex);
+    }
+
+    function renderRaceStep(idx) {
+      const timeline = getPersonTimeline(currentPerson);
+      stepIndex = Math.max(0, Math.min(timeline.length - 1, idx));
+      const current = timeline[stepIndex];
+      const prev = stepIndex > 0 ? timeline[stepIndex - 1] : null;
+      const rowHeight = 46;
+
+      document.getElementById("race-person-tag").textContent = currentPerson;
+      document.getElementById("race-step-counter").textContent = `Step ${stepIndex + 1} / ${timeline.length}`;
+      document.getElementById("race-current-date").textContent = current.date;
+
+      const noteEl = document.getElementById("race-era-note");
+      noteEl.textContent = current.note ? current.note : `Update #${stepIndex}`;
+
+      document.getElementById("race-slider").value = stepIndex;
+
+      timeline.forEach((_, i) => {
+        const pill = document.getElementById(`date-pill-${i}`);
+        if (!pill) return;
+        pill.className = i === stepIndex
+          ? "shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-bold border transition flex items-center gap-1.5 bg-sky-500 text-slate-950 border-sky-400 shadow-sm"
+          : "shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-num font-semibold border transition flex items-center gap-1.5 bg-[#07090e] text-slate-400 border-white/[0.06] hover:text-white hover:border-white/20";
+      });
+
+      const activePill = document.getElementById(`date-pill-${stepIndex}`);
+      if (activePill) {
+        activePill.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+
+      document.getElementById("race-bars-stage").style.height = `${visibleCount * rowHeight}px`;
+
+      // Default spotlight to #1 at current step if none pinned
+      if (!pinnedMemberId) {
+        pinnedMemberId = Object.keys(current.ranks).find(k => current.ranks[k] === 1) || "SeoYeon";
+      }
+
+      MEMBERS.forEach(m => {
+        const rank = current.ranks[m.id];
+        const rowEl = document.getElementById(`race-row-${m.id}`);
+        const badgeEl = document.getElementById(`race-badge-${m.id}`);
+        const fillEl = document.getElementById(`race-fill-${m.id}`);
+        const deltaEl = document.getElementById(`race-delta-${m.id}`);
+
+        const yPos = (rank - 1) * rowHeight;
+        const isVisible = rank <= visibleCount;
+        const isPinned = pinnedMemberId === m.id;
+
+        rowEl.style.transform = `translateY(${yPos}px)`;
+        rowEl.style.opacity = isVisible ? (pinnedMemberId && !isPinned ? "0.7" : "1") : "0";
+        rowEl.style.pointerEvents = isVisible ? "auto" : "none";
+
+        if (isPinned) {
+          rowEl.classList.add("ring-1", "ring-white/40", "bg-white/[0.04]");
+        } else {
+          rowEl.classList.remove("ring-1", "ring-white/40", "bg-white/[0.04]");
+        }
+
+        badgeEl.textContent = `#${rank}`;
+        if (rank === 1) {
+          badgeEl.className = "w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-xs font-black shrink-0 bg-amber-400 text-slate-950 shadow-md shadow-amber-400/25";
+        } else if (rank === 2) {
+          badgeEl.className = "w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-xs font-black shrink-0 bg-slate-200 text-slate-950";
+        } else if (rank === 3) {
+          badgeEl.className = "w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-xs font-black shrink-0 bg-amber-700/80 text-amber-100 border border-amber-500/40";
+        } else {
+          badgeEl.className = "w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-xs font-bold shrink-0 border border-white/10 bg-[#07090e] text-slate-300";
+        }
+
+        const score = 25 - rank;
+        const widthPct = 22 + ((score - 1) / 23) * 62;
+        fillEl.style.width = `${widthPct}%`;
+
+        if (!prev) {
+          deltaEl.innerHTML = `<span class="text-slate-500">S${m.sNum}</span>`;
+        } else {
+          const prevRank = prev.ranks[m.id];
+          const diff = prevRank - rank;
+          if (visibleCount <= 12 && prevRank > visibleCount && rank <= visibleCount) {
+            deltaEl.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px]">NEW TOP ${visibleCount}</span>`;
+          } else if (diff > 0) {
+            deltaEl.innerHTML = `<span class="text-emerald-400">▲${diff}</span>`;
+          } else if (diff < 0) {
+            deltaEl.innerHTML = `<span class="text-rose-400">▼${Math.abs(diff)}</span>`;
+          } else {
+            deltaEl.innerHTML = `<span class="text-slate-500">—</span>`;
+          }
+        }
+      });
+
+      renderSpotlightCard();
+    }
+
+    function renderSpotlightCard() {
+      const card = document.getElementById("spotlight-card");
+      const unpinBtn = document.getElementById("btn-unpin");
+      const timeline = getPersonTimeline(currentPerson);
+      const rankedOnly = timeline.slice(1);
+
+      MEMBERS.forEach(m => {
+        const btn = document.getElementById(`pin-btn-${m.id}`);
+        if (!btn) return;
+        btn.className = m.id === pinnedMemberId
+          ? "flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white/15 border border-white/40 text-left transition truncate"
+          : "flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#07090e] hover:bg-white/10 border border-white/[0.06] text-left transition truncate";
+      });
+
+      unpinBtn.classList.remove("hidden");
+      const m = MEMBER_MAP[pinnedMemberId] || MEMBERS[0];
+      const currentRank = timeline[stepIndex].ranks[m.id];
+
+      const ranksArr = rankedOnly.map(t => t.ranks[m.id]);
+      const peak = ranksArr.length ? Math.min(...ranksArr) : m.sNum;
+      const lowest = ranksArr.length ? Math.max(...ranksArr) : m.sNum;
+      const avg = ranksArr.length ? (ranksArr.reduce((a, b) => a + b, 0) / ranksArr.length).toFixed(2) : m.sNum;
+      const firstRank = rankedOnly.length ? rankedOnly[0].ranks[m.id] : m.sNum;
+      const latestRank = rankedOnly.length ? rankedOnly[rankedOnly.length - 1].ranks[m.id] : m.sNum;
+
+      const fromSNum = m.sNum - latestRank;
+      const fromInitial = firstRank - latestRank;
+
+      const formatDelta = (val) => {
+        if (val > 0) return `<span class="text-emerald-400 font-bold">+${val}</span>`;
+        if (val < 0) return `<span class="text-rose-400 font-bold">${val}</span>`;
+        return `<span class="text-slate-400 font-bold">0</span>`;
+      };
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shadow-lg shrink-0 ${m.id === "SoHyun" ? "sohyun-glow" : ""}"
+              style="background-color: ${m.color}; color: ${getContrastText(m.color)};">
+              S${m.sNum}
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">${currentPerson}'s Spotlight</span>
+              <h3 class="text-xl font-black text-white leading-tight">${m.id}</h3>
+              <span class="text-[11px] font-mono-num text-slate-400">${m.color.toUpperCase()}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Step Rank</span>
+            <span class="text-2xl font-mono-num font-black text-white">#${currentRank}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-3.5 text-center">
+          <div class="bg-[#07090e] rounded-xl p-2.5 border border-white/[0.05]">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Peak</span>
+            <span class="text-base font-mono-num font-extrabold text-amber-300">#${peak}</span>
+          </div>
+          <div class="bg-[#07090e] rounded-xl p-2.5 border border-white/[0.05]">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Lowest</span>
+            <span class="text-base font-mono-num font-extrabold text-slate-300">#${lowest}</span>
+          </div>
+          <div class="bg-[#07090e] rounded-xl p-2.5 border border-white/[0.05]">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Average</span>
+            <span class="text-base font-mono-num font-extrabold text-sky-300">${avg}</span>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-white/[0.06] space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Latest vs. S-Number (S${m.sNum}):</span>
+            <span class="font-mono-num">${formatDelta(fromSNum)} spots</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Latest vs. Initial List:</span>
+            <span class="font-mono-num">${formatDelta(fromInitial)} spots</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function pinMember(id) {
+      if (id === null) {
+        const timeline = getPersonTimeline(currentPerson);
+        const current = timeline[stepIndex];
+        pinnedMemberId = Object.keys(current.ranks).find(k => current.ranks[k] === 1);
+      } else {
+        pinnedMemberId = id;
+      }
+      renderRaceStep(stepIndex);
+    }
+
+    function setVisibleCount(count) {
+      visibleCount = count;
+      [10, 12, 24].forEach(c => {
+        const btn = document.getElementById(`count-${c}`);
+        btn.className = c === count
+          ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white transition"
+          : "px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+      });
+      renderRaceStep(stepIndex);
+    }
+
+    function setSpeed(speed) {
+      playbackSpeed = speed;
+      [0.5, 1, 2].forEach(s => {
+        const btn = document.getElementById(`speed-${s}`);
+        if (!btn) return;
+        btn.className = s === speed
+          ? "px-2 py-1.5 rounded-lg text-xs font-mono-num font-bold bg-white/15 text-white transition"
+          : "px-2 py-1.5 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white transition";
+      });
+      if (isPlaying) {
+        clearInterval(playTimer);
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      const timeline = getPersonTimeline(currentPerson);
+      const intervalMs = Math.round(1350 / playbackSpeed);
+      playTimer = setInterval(() => {
+        if (stepIndex < timeline.length - 1) {
+          renderRaceStep(stepIndex + 1);
+        } else {
+          togglePlay();
+        }
+      }, intervalMs);
+    }
+
+    function togglePlay() {
+      const timeline = getPersonTimeline(currentPerson);
+      isPlaying = !isPlaying;
+      const playIcon = document.getElementById("icon-play");
+      const pauseIcon = document.getElementById("icon-pause");
+
+      if (isPlaying) {
+        if (stepIndex >= timeline.length - 1) renderRaceStep(0);
+        playIcon.classList.add("hidden");
+        pauseIcon.classList.remove("hidden");
+        startTimer();
+      } else {
+        playIcon.classList.remove("hidden");
+        pauseIcon.classList.add("hidden");
+        clearInterval(playTimer);
+      }
+    }
+
+    function jumpToStep(idx, pauseIfPlaying = false) {
+      if (pauseIfPlaying && isPlaying) togglePlay();
+      renderRaceStep(idx);
+    }
+
+    function stepTimeline(delta) {
+      if (isPlaying) togglePlay();
+      jumpToStep(stepIndex + delta, false);
+    }
+
+    // =========================================================================
+    // 6. TRAJECTORY EXPLORER (INTERACTIVE BUMP CHART)
+    // =========================================================================
+    function initBumpPills() {
+      const container = document.getElementById("bump-member-pills");
+      container.innerHTML = MEMBERS.map(m => `
+        <button id="bump-pill-${m.id}"
+          onclick="toggleBumpMember('${m.id}')"
+          onmouseenter="setBumpHover('${m.id}')"
+          onmouseleave="setBumpHover(null)"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full shrink-0 ${m.id === "SoHyun" ? "ring-1 ring-blue-300" : ""}" style="background:${m.color}"></span>
+          <span>S${m.sNum} ${m.id}</span>
+        </button>
+      `).join("");
+    }
+
+    function applyBumpPreset(preset) {
+      activePreset = preset;
+      hoveredBumpId = null;
+      const timeline = getPersonTimeline(currentPerson);
+      const latest = timeline[timeline.length - 1].ranks;
+      const initial = timeline.length > 1 ? timeline[1].ranks : timeline[0].ranks;
+
+      if (preset === "top5") {
+        selectedBumpIds = new Set(MEMBERS.filter(m => latest[m.id] <= 5).map(m => m.id));
+      } else if (preset === "top12") {
+        selectedBumpIds = new Set(MEMBERS.filter(m => latest[m.id] <= 12).map(m => m.id));
+      } else if (preset === "climbers") {
+        const sortedClimbers = [...MEMBERS]
+          .map(m => ({ id: m.id, gain: initial[m.id] - latest[m.id] }))
+          .sort((a, b) => b.gain - a.gain)
+          .slice(0, 5)
+          .map(x => x.id);
+        selectedBumpIds = new Set(sortedClimbers);
+      } else if (preset === "all") {
+        selectedBumpIds = new Set(MEMBERS.map(m => m.id));
+      } else if (preset === "clear") {
+        selectedBumpIds = new Set();
+      }
+      syncBumpUI();
+      renderBumpChart();
+    }
+
+    function toggleBumpMember(id) {
+      activePreset = "custom";
+      if (selectedBumpIds.has(id)) {
+        selectedBumpIds.delete(id);
+      } else {
+        selectedBumpIds.add(id);
+      }
+      syncBumpUI();
+      renderBumpChart();
+    }
+
+    function setBumpHover(id) {
+      hoveredBumpId = id;
+      renderBumpChart();
+    }
+
+    function syncBumpUI() {
+      ["top5", "top12", "climbers", "all", "clear"].forEach(p => {
+        const btn = document.getElementById(`preset-${p}`);
+        if (!btn) return;
+        btn.className = (activePreset === p && p !== "clear")
+          ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition"
+          : "px-3 py-1.5 rounded-xl text-xs font-bold bg-[#07090e] hover:bg-white/10 text-slate-300 border border-white/[0.08] transition";
+      });
+
+      MEMBERS.forEach(m => {
+        const pill = document.getElementById(`bump-pill-${m.id}`);
+        if (!pill) return;
+        const active = selectedBumpIds.has(m.id);
+        if (active) {
+          pill.style.backgroundColor = `${m.color}26`;
+          pill.style.borderColor = m.id === "SoHyun" ? "#60a5fa" : m.color;
+          pill.style.color = "#ffffff";
+        } else {
+          pill.style.backgroundColor = "#07090e";
+          pill.style.borderColor = "rgba(255,255,255,0.07)";
+          pill.style.color = "#94a3b8";
+        }
+      });
+
+      const infoText = document.getElementById("bump-info-text");
+      if (selectedBumpIds.size === 0) {
+        infoText.innerHTML = `No lines pinned — <strong class="text-white">hover or click any line/pill</strong> to spotlight a member's trajectory.`;
+      } else if (selectedBumpIds.size === 24) {
+        infoText.innerHTML = `Showing <strong class="text-white">All 24 Members</strong> for ${currentPerson}. Hover any line to isolate it!`;
+      } else {
+        const names = MEMBERS.filter(m => selectedBumpIds.has(m.id)).map(m => m.id).join(", ");
+        infoText.innerHTML = `${currentPerson} — Highlighted (${selectedBumpIds.size}): <strong class="text-white">${names}</strong>`;
+      }
+    }
+
+    function renderBumpChart() {
+      const svg = document.getElementById("bump-svg");
+      const timeline = getPersonTimeline(currentPerson);
+      const W = 1320;
+      const H = 790;
+      const padLeft = 148;
+      const padRight = 152;
+      const padTop = 36;
+      const padBottom = 86;
+
+      const plotW = W - padLeft - padRight;
+      const plotH = H - padTop - padBottom;
+      const numCols = timeline.length;
+      const numRows = 24;
+
+      const getX = (colIdx) => numCols === 1 ? padLeft + plotW / 2 : padLeft + (colIdx / (numCols - 1)) * plotW;
+      const getY = (rank) => padTop + ((rank - 1) / (numRows - 1)) * plotH;
+
+      const activeSet = hoveredBumpId ? new Set([hoveredBumpId]) : selectedBumpIds;
+      const hasFocus = activeSet.size > 0;
+
+      let parts = [];
+      parts.push(`
+        <defs>
+          <filter id="sohyun-svg-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#60a5fa" flood-opacity="0.9"/>
+          </filter>
+        </defs>
+      `);
+
+      for (let r = 1; r <= numRows; r++) {
+        const y = getY(r);
+        parts.push(`
+          <line x1="${padLeft}" y1="${y}" x2="${W - padRight}" y2="${y}"
+            stroke="rgba(255,255,255,${r % 5 === 0 || r === 1 ? "0.09" : "0.035"})"
+            stroke-width="1" />
+          <text x="${padLeft - 118}" y="${y + 4}" fill="#64748b" font-size="10.5"
+            font-family="JetBrains Mono, monospace" font-weight="700">#${r}</text>
+        `);
+      }
+
+      timeline.forEach((step, cIdx) => {
+        const x = getX(cIdx);
+        const isBaseline = cIdx === 0;
+        parts.push(`
+          <line x1="${x}" y1="${padTop - 8}" x2="${x}" y2="${H - padBottom + 8}"
+            stroke="rgba(255,255,255,${isBaseline ? "0.18" : "0.06"})"
+            stroke-dasharray="${isBaseline ? "4 4" : "none"}"
+            stroke-width="1" />
+        `);
+
+        const labelText = cIdx === 0 ? "S1–S24 Order" : step.date;
+        parts.push(`
+          <g transform="translate(${x}, ${H - padBottom + 20}) rotate(-32)">
+            <text x="0" y="0" text-anchor="end" fill="${cIdx === 0 || cIdx === numCols - 1 ? "#e2e8f0" : "#94a3b8"}"
+              font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">${labelText}</text>
+            ${step.note && cIdx > 0 && step.note !== "Initial List" ? `
+              <text x="0" y="13" text-anchor="end" fill="#e879f9"
+                font-size="9.5" font-family="Inter, sans-serif" font-weight="700">(${step.note})</text>
+            ` : ""}
+          </g>
+        `);
+      });
+
+      const orderedMembers = [...MEMBERS].sort((a, b) => (activeSet.has(a.id) ? 1 : 0) - (activeSet.has(b.id) ? 1 : 0));
+
+      orderedMembers.forEach(m => {
+        const isFocused = activeSet.has(m.id);
+        const isDimmed = hasFocus && !isFocused;
+        const opacity = isDimmed ? 0.11 : 1;
+        const strokeWidth = isFocused ? (hoveredBumpId === m.id ? 4.2 : 3.2) : 1.7;
+        const filterAttr = (m.id === "SoHyun" && !isDimmed) ? 'filter="url(#sohyun-svg-glow)"' : "";
+
+        let d = "";
+        const coords = timeline.map((step, cIdx) => ({
+          x: getX(cIdx),
+          y: getY(step.ranks[m.id]),
+          rank: step.ranks[m.id]
+        }));
+
+        coords.forEach((pt, idx) => {
+          if (idx === 0) {
+            d += `M ${pt.x} ${pt.y}`;
+          } else {
+            const prev = coords[idx - 1];
+            const midX = (prev.x + pt.x) / 2;
+            d += ` C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}`;
+          }
+        });
+
+        parts.push(`
+          <path d="${d}" fill="none" stroke="transparent" stroke-width="14"
+            class="cursor-pointer"
+            onmouseenter="setBumpHover('${m.id}')"
+            onmouseleave="setBumpHover(null)"
+            onclick="toggleBumpMember('${m.id}')" />
+          <path d="${d}" fill="none" stroke="${m.color}" stroke-width="${strokeWidth}"
+            stroke-linecap="round" opacity="${opacity}" ${filterAttr}
+            class="bump-line pointer-events-none" />
+        `);
+
+        const firstPt = coords[0];
+        const lastPt = coords[coords.length - 1];
+        const labelOpacity = isDimmed ? 0.28 : 1;
+        const labelWeight = isFocused ? "800" : "600";
+
+        parts.push(`
+          <text x="${firstPt.x - 10}" y="${firstPt.y + 4}" text-anchor="end"
+            fill="${m.id === "SoHyun" ? "#60a5fa" : m.color}"
+            opacity="${labelOpacity}" font-size="11" font-weight="${labelWeight}"
+            class="cursor-pointer transition-opacity"
+            onmouseenter="setBumpHover('${m.id}')"
+            onmouseleave="setBumpHover(null)"
+            onclick="toggleBumpMember('${m.id}')">
+            S${m.sNum} ${m.id}
+          </text>
+          <text x="${lastPt.x + 10}" y="${lastPt.y + 4}" text-anchor="start"
+            fill="${m.id === "SoHyun" ? "#60a5fa" : m.color}"
+            opacity="${labelOpacity}" font-size="11" font-weight="${labelWeight}"
+            class="cursor-pointer transition-opacity"
+            onmouseenter="setBumpHover('${m.id}')"
+            onmouseleave="setBumpHover(null)"
+            onclick="toggleBumpMember('${m.id}')">
+            #${lastPt.rank} S${m.sNum} ${m.id}
+          </text>
+        `);
+
+        coords.forEach((pt, cIdx) => {
+          if (isFocused) {
+            const textCol = getContrastText(m.color);
+            parts.push(`
+              <g class="pointer-events-none">
+                <circle cx="${pt.x}" cy="${pt.y}" r="8.5" fill="${m.color}" stroke="#07090e" stroke-width="1.8" />
+                <text x="${pt.x}" y="${pt.y + 3.2}" text-anchor="middle" fill="${textCol}"
+                  font-size="9" font-family="JetBrains Mono, monospace" font-weight="800">
+                  ${cIdx === 0 ? "S" + m.sNum : pt.rank}
+                </text>
+              </g>
+            `);
+          } else {
+            parts.push(`
+              <circle cx="${pt.x}" cy="${pt.y}" r="2.6" fill="${m.color}" opacity="${opacity}"
+                class="bump-node pointer-events-none" />
+            `);
+          }
+        });
+      });
+
+      svg.innerHTML = parts.join("");
+    }
+
+    // =========================================================================
+    // 7. GROUP COMPARE VIEW
+    // =========================================================================
+    function renderGroupCompare() {
+      const names = Object.keys(profilesData);
+      document.getElementById("consensus-profile-count").textContent = `${names.length} Profile${names.length === 1 ? "" : "s"}`;
+
+      // 1. Render Top 5 Podium Cards per Person
+      const cardsGrid = document.getElementById("compare-cards-grid");
+      cardsGrid.innerHTML = names.map(person => {
+        const snaps = profilesData[person];
+        const latest = snaps[snaps.length - 1];
+        const ordered = ranksToOrder(latest.ranks).slice(0, 5);
+
+        return `
+          <div class="bg-[#0f131c] border border-white/[0.08] rounded-2xl p-4 shadow-xl flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+                <div>
+                  <h3 class="text-base font-black text-white">${person}</h3>
+                  <p class="text-[11px] font-mono-num text-slate-400">
+                    Latest: ${latest.date} ${latest.note ? `(${latest.note})` : ""}
+                  </p>
+                </div>
+                <button onclick="selectPerson('${person.replace(/'/g, "\\'")}')"
+                  class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-sky-500 hover:text-slate-950 text-[11px] font-bold text-slate-300 transition">
+                  Open Race &rarr;
+                </button>
+              </div>
+
+              <div class="space-y-1.5 pt-3">
+                ${ordered.map((id, idx) => {
+                  const m = MEMBER_MAP[id];
+                  const txtCol = getContrastText(m.color);
+                  return `
+                    <div class="flex items-center gap-2">
+                      <span class="w-6 text-xs font-mono-num font-black ${idx === 0 ? "text-amber-300" : "text-slate-400"}">#${idx + 1}</span>
+                      <div class="flex-1 px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs font-extrabold ${m.id === "SoHyun" ? "sohyun-glow" : ""}"
+                        style="background-color: ${m.color}; color: ${txtCol};">
+                        <span>S${m.sNum} ${m.id}</span>
+                        ${idx === 0 ? `<span>👑</span>` : ""}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // 2. Render Group Consensus Leaderboard (All 24 Members)
+      const consensusList = MEMBERS.map(m => {
+        let sum = 0;
+        let top5Count = 0;
+        const perPerson = {};
+        names.forEach(p => {
+          const snaps = profilesData[p];
+          const latestRank = snaps[snaps.length - 1].ranks[m.id];
+          sum += latestRank;
+          if (latestRank <= 5) top5Count++;
+          perPerson[p] = latestRank;
+        });
+        return {
+          member: m,
+          avgRank: sum / names.length,
+          top5Count,
+          perPerson
+        };
+      }).sort((a, b) => a.avgRank - b.avgRank);
+
+      const tableContainer = document.getElementById("consensus-table-container");
+      tableContainer.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-white/10 text-slate-400 font-mono-num text-[11px]">
+              <th class="py-2.5 px-2">Group #</th>
+              <th class="py-2.5 px-2">Member</th>
+              <th class="py-2.5 px-2">Avg Rank</th>
+              <th class="py-2.5 px-2">Top 5s</th>
+              ${names.map(p => `<th class="py-2.5 px-2 text-center">${p}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/[0.05]">
+            ${consensusList.map((row, idx) => {
+              const m = row.member;
+              return `
+                <tr class="hover:bg-white/[0.03] transition">
+                  <td class="py-2 px-2 font-mono-num font-black ${idx < 5 ? "text-amber-300" : "text-slate-400"}">#${idx + 1}</td>
+                  <td class="py-2 px-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full shrink-0 ${m.id === "SoHyun" ? "ring-1 ring-blue-300" : ""}" style="background:${m.color}"></span>
+                      <span class="font-bold text-white">S${m.sNum} ${m.id}</span>
+                    </div>
+                  </td>
+                  <td class="py-2 px-2 font-mono-num font-extrabold text-sky-300">${row.avgRank.toFixed(2)}</td>
+                  <td class="py-2 px-2 font-mono-num text-slate-300">${row.top5Count} / ${names.length}</td>
+                  ${names.map(p => {
+                    const r = row.perPerson[p];
+                    const badgeClass = r === 1
+                      ? "bg-amber-400 text-slate-950 font-black"
+                      : r <= 5
+                        ? "bg-sky-500/20 text-sky-300 font-bold"
+                        : "text-slate-400";
+                    return `<td class="py-2 px-2 text-center font-mono-num"><span class="px-1.5 py-0.5 rounded ${badgeClass}">#${r}</span></td>`;
+                  }).join("")}
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // 8. + ADD RANKING / PERSON MODAL (DRAG-AND-DROP & ARROWS)
+    // =========================================================================
+    function openAddModal() {
+      const modal = document.getElementById("add-modal");
+      const select = document.getElementById("modal-person-select");
+
+      const names = Object.keys(profilesData);
+      if (names.length === 0) {
+        select.innerHTML = `<option value="__NEW__" selected>+ Create Your Profile...</option>`;
+      } else {
+        select.innerHTML = [
+          ...names.map(n => `<option value="${n}" ${n === currentPerson ? "selected" : ""}>${n} (Add Update)</option>`),
+          `<option value="__NEW__">+ Create New Person...</option>`
+        ].join("");
+      }
+
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("modal-date").value = today;
+      document.getElementById("modal-era").value = "";
+      document.getElementById("modal-new-name").value = "";
+
+      handleModalPersonChange();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById("add-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function handleModalPersonChange() {
+      const val = document.getElementById("modal-person-select").value;
+      const newWrap = document.getElementById("modal-new-name-wrap");
+
+      if (val === "__NEW__") {
+        newWrap.classList.remove("hidden");
+        modalOrder = MEMBERS.map(m => m.id);
+      } else {
+        newWrap.classList.add("hidden");
+        const snaps = profilesData[val] || [];
+        if (snaps.length > 0) {
+          modalOrder = ranksToOrder(snaps[snaps.length - 1].ranks);
+        } else {
+          modalOrder = MEMBERS.map(m => m.id);
+        }
+      }
+      renderModalSortableList();
+    }
+
+    function resetModalToSOrder() {
+      modalOrder = MEMBERS.map(m => m.id);
+      renderModalSortableList();
+    }
+
+    function renderModalSortableList() {
+      const container = document.getElementById("modal-sortable-list");
+      container.innerHTML = modalOrder.map((id, idx) => {
+        const m = MEMBER_MAP[id];
+        const txtCol = getContrastText(m.color);
+        return `
+          <div draggable="true"
+            ondragstart="onDragStart(event, ${idx})"
+            ondragover="onDragOver(event)"
+            ondragleave="onDragLeave(event)"
+            ondrop="onDrop(event, ${idx})"
+            class="flex items-center gap-2.5 bg-[#131926] border border-white/[0.08] hover:border-white/20 rounded-xl px-3 py-2 cursor-grab active:cursor-grabbing transition">
+            
+            <span class="w-7 font-mono-num text-xs font-black ${idx < 5 ? "text-amber-300" : "text-slate-400"}">#${idx + 1}</span>
+            
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono-num font-extrabold shrink-0 ${m.id === "SoHyun" ? "sohyun-glow" : ""}"
+              style="background-color: ${m.color}; color: ${txtCol};">
+              S${m.sNum}
+            </span>
+
+            <span class="text-xs sm:text-sm font-bold text-white flex-1">${m.id}</span>
+
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveModalItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""}
+                class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 disabled:opacity-25 text-slate-200 transition" title="Move Up">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+              <button type="button" onclick="moveModalItem(${idx}, 1)" ${idx === modalOrder.length - 1 ? "disabled" : ""}
+                class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 disabled:opacity-25 text-slate-200 transition" title="Move Down">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function moveModalItem(index, direction) {
+      const target = index + direction;
+      if (target < 0 || target >= modalOrder.length) return;
+      const temp = modalOrder[index];
+      modalOrder[index] = modalOrder[target];
+      modalOrder[target] = temp;
+      renderModalSortableList();
+    }
+
+    function onDragStart(e, idx) {
+      draggedIndex = idx;
+      e.dataTransfer.effectAllowed = "move";
+    }
+
+    function onDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add("drag-over");
+    }
+
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+
+    function onDrop(e, dropIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      if (draggedIndex === null || draggedIndex === dropIdx) return;
+      const [moved] = modalOrder.splice(draggedIndex, 1);
+      modalOrder.splice(dropIdx, 0, moved);
+      draggedIndex = null;
+      renderModalSortableList();
+    }
+
+    function saveNewRanking() {
+      const selectVal = document.getElementById("modal-person-select").value;
+      let personName = selectVal;
+
+      if (selectVal === "__NEW__") {
+        personName = document.getElementById("modal-new-name").value.trim();
+        if (!personName) {
+          showToast("Please enter a name for the new profile.");
+          return;
+        }
+      }
+
+      const dateVal = document.getElementById("modal-date").value.trim() || new Date().toISOString().split("T")[0];
+      const eraVal = document.getElementById("modal-era").value.trim();
+
+      if (!profilesData[personName]) {
+        profilesData[personName] = [];
+      }
+
+      profilesData[personName].push({
+        date: dateVal,
+        note: eraVal,
+        ranks: orderToRanks(modalOrder)
+      });
+
+      saveProfilesToStorage();
+      closeAddModal();
+
+      currentPerson = personName;
+      stepIndex = getPersonTimeline(personName).length - 1;
+      syncAppShellVisibility();
+      renderProfilePills();
+      switchMode(currentMode === "compare" ? "race" : currentMode);
+
+      showToast(`Saved ${dateVal} ranking for ${personName}!`);
+    }
+
+    // =========================================================================
+    // 9. SHAREABLE URL GENERATOR, BLANK TEMPLATE & EXCEL IMPORT/EXPORT
+    // =========================================================================
+    function copyShareLink() {
+      if (!hasAnyProfiles()) return;
+      if (typeof LZString === "undefined") {
+        showToast("Compression library still loading — try again in a second.");
+        return;
+      }
+
+      try {
+        const jsonStr = JSON.stringify(profilesData);
+        const compressed = LZString.compressToEncodedURIComponent(jsonStr);
+        const baseUrl = window.location.href.split("#")[0];
+        const shareUrl = `${baseUrl}#data=${compressed}`;
+
+        // Update browser URL hash without reloading
+        history.replaceState(null, "", `#data=${compressed}`);
+
+        // Reliable clipboard copy inside sandboxed iframes & browsers
+        const tempInput = document.createElement("textarea");
+        tempInput.value = shareUrl;
+        tempInput.style.position = "fixed";
+        tempInput.style.opacity = "0";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+
+        showToast("Shareable link copied to clipboard!");
+      } catch (err) {
+        console.error(err);
+        showToast("Could not generate share link.");
+      }
+    }
+
+    function downloadBlankTemplate() {
+      if (typeof XLSX === "undefined") {
+        showToast("Excel library still loading — try again in a second.");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const today = new Date().toISOString().split("T")[0];
+      const aoa = [
+        ["Rank", `${today} (Initial List)`, "2026-12-31 (Example Update)"],
+        ...MEMBERS.map((m, idx) => [`#${idx + 1}`, m.id, m.id])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, "My bias list");
+      XLSX.writeFile(wb, "tripleS_bias_list_template.xlsx");
+      showToast("Downloaded tripleS_bias_list_template.xlsx!");
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const parsedProfiles = {};
+
+          workbook.SheetNames.forEach(sheetName => {
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+            if (!rows || rows.length < 2) return;
+
+            let headerRowIdx = -1;
+            for (let r = 0; r < Math.min(5, rows.length); r++) {
+              const rowStr = (rows[r] || []).join(" ");
+              if (/202\d-\d{2}-\d{2}/.test(rowStr)) {
+                headerRowIdx = r;
+                break;
+              }
+            }
+            if (headerRowIdx === -1) return;
+
+            const headers = rows[headerRowIdx];
+            const cleanPersonName = sheetName.replace(/bias list/i, "").trim() || sheetName;
+            const personSnaps = [];
+
+            for (let c = 0; c < headers.length; c++) {
+              const cell = String(headers[c] || "").trim();
+              const dateMatch = cell.match(/(202\d-\d{2}-\d{2})/);
+              if (!dateMatch) continue;
+
+              const dateStr = dateMatch[1];
+              const noteMatch = cell.match(/\(([^)]+)\)/);
+              const noteStr = noteMatch ? noteMatch[1].trim() : "";
+
+              const orderedMembers = [];
+              for (let r = headerRowIdx + 1; r < rows.length; r++) {
+                const rawVal = String((rows[r] || [])[c] || "").trim();
+                // Strip optional "S10 " prefix, "#1 " prefix, or emojis
+                const cleaned = rawVal
+                  .replace(/^#?\d+\s+/i, "")
+                  .replace(/^S\d+\s+/i, "")
+                  .replace(/[^\p{L}\p{N}\s-]/gu, "")
+                  .trim()
+                  .toLowerCase();
+                if (MEMBER_LOOKUP_LOWER[cleaned]) {
+                  const canonical = MEMBER_LOOKUP_LOWER[cleaned];
+                  if (!orderedMembers.includes(canonical)) {
+                    orderedMembers.push(canonical);
+                  }
+                }
+              }
+
+              MEMBERS.forEach(m => {
+                if (!orderedMembers.includes(m.id)) orderedMembers.push(m.id);
+              });
+
+              if (orderedMembers.length === 24) {
+                personSnaps.push({
+                  date: dateStr,
+                  note: noteStr,
+                  ranks: orderToRanks(orderedMembers)
+                });
+              }
+            }
+
+            if (personSnaps.length > 0) {
+              const displayName = cleanPersonName.charAt(0).toUpperCase() + cleanPersonName.slice(1);
+              parsedProfiles[displayName] = personSnaps;
+            }
+          });
+
+          const importedCount = Object.keys(parsedProfiles).length;
+          if (importedCount === 0) {
+            showToast("Could not find valid YYYY-MM-DD bias columns in that file.");
+            return;
+          }
+
+          profilesData = parsedProfiles;
+          isViewingSharedUrl = false;
+          document.getElementById("shared-link-banner").classList.add("hidden");
+          saveProfilesToStorage();
+          currentPerson = Object.keys(profilesData)[0];
+          stepIndex = 0;
+          syncAppShellVisibility();
+          renderProfilePills();
+          switchMode("race");
+
+          showToast(`Loaded ${importedCount} profile(s) from ${file.name}!`);
+        } catch (err) {
+          console.error(err);
+          showToast("Error reading Excel file. Please check the format.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = "";
+    }
+
+    function exportToExcel() {
+      if (!hasAnyProfiles()) return;
+      if (typeof XLSX === "undefined") {
+        showToast("Excel library still loading — try again in a second.");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      Object.keys(profilesData).forEach(person => {
+        const snaps = profilesData[person];
+        const aoa = [];
+
+        const headerRow = ["Rank", ...snaps.map(s => s.note ? `${s.date} (${s.note})` : s.date)];
+        aoa.push(headerRow);
+
+        for (let r = 1; r <= 24; r++) {
+          const row = [`#${r}`];
+          snaps.forEach(s => {
+            const memberId = Object.keys(s.ranks).find(k => s.ranks[k] === r) || "";
+            row.push(memberId);
+          });
+          aoa.push(row);
+        }
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const safeSheetName = `${person} bias list`.substring(0, 31);
+        XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+      });
+
+      XLSX.writeFile(wb, "tripleS_bias_list.xlsx");
+      showToast("Exported tripleS_bias_list.xlsx!");
+    }
+
+    function confirmResetData() {
+      const m = document.getElementById("reset-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById("reset-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function executeResetData() {
+      if (isPlaying) togglePlay();
+      localStorage.removeItem(STORAGE_KEY);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      profilesData = {};
+      currentPerson = null;
+      isViewingSharedUrl = false;
+      document.getElementById("shared-link-banner").classList.add("hidden");
+      closeResetModal();
+      syncAppShellVisibility();
+      showToast("All saved data cleared!");
+    }
+
+    function renderEmptyPaletteStrip() {
+      const strip = document.getElementById("empty-member-palette");
+      if (!strip) return;
+      strip.innerHTML = MEMBERS.map(m => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0f111a] border border-white/[0.07] text-[11px] font-bold text-slate-200">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${m.id === "SoHyun" ? "ring-1 ring-blue-300" : ""}" style="background:${m.color}"></span>
+          <span>S${m.sNum} ${m.id}</span>
+        </span>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE APPLICATION ON LOAD
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      renderEmptyPaletteStrip();
+      initStaticRaceDOM();
+      initBumpPills();
+      loadInitialState();
+      syncAppShellVisibility();
+
+      if (hasAnyProfiles()) {
+        renderProfilePills();
+        switchMode("race");
+      }
+    });
+  </script>
+</body>
+</html>
