@@ -313,7 +313,7 @@
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <input id="communitySearch" type="text" placeholder="Search user or #1 bias..." class="bg-zinc-950 border border-zinc-700 focus:border-emerald-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+              <input id="communitySearch" type="text" placeholder="Search user, list, or #1 bias..." class="bg-zinc-950 border border-zinc-700 focus:border-emerald-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
               <button id="refreshCommunityBtn" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/30">
                 Refresh
               </button>
@@ -537,6 +537,11 @@
     // =========================================================================
     // 5. SUPABASE AUTH & CLOUD SYNC
     // =========================================================================
+    function getCurrentAccountName() {
+      if (!currentUser) return null;
+      return currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'WAV';
+    }
+
     function handleAuthState(user) {
       currentUser = user;
       const authBtn = document.getElementById('authBtn');
@@ -546,13 +551,17 @@
       const pubSub = document.getElementById('publishCheckboxSub');
 
       if (user) {
-        const name = user.user_metadata?.display_name || user.email;
+        const name = getCurrentAccountName();
         authBtn.classList.add('hidden');
         statusBar.classList.remove('hidden');
         statusText.textContent = `Signed in as ${name}`;
         document.getElementById('inputProfileName').value = name;
         if (saveHint) saveHint.textContent = '✓ Cloud sync active';
         if (pubSub) pubSub.textContent = 'Unchecked = private cloud backup · Checked = visible in Community';
+
+        if (sb) {
+          sb.from('profiles').upsert({ id: user.id, display_name: name }).then(() => {});
+        }
       } else {
         authBtn.classList.remove('hidden');
         statusBar.classList.add('hidden');
@@ -578,7 +587,6 @@
       const ownCloudSnaps = snaps.filter(s => s.source === 'cloud' && s.userId === currentUser.id);
       const isLocalOnly = snaps.every(s => s.source !== 'cloud');
 
-      // If list is local-only (e.g. imported Excel before signing in), allow one-click sync + publish
       if (isLocalOnly) {
         btn.classList.remove('hidden');
         btn.textContent = 'Upload & Publish to Community';
@@ -586,7 +594,6 @@
         return;
       }
 
-      // If list belongs to another community user, hide the toggle
       if (ownCloudSnaps.length === 0) {
         btn.classList.add('hidden');
         return;
@@ -605,14 +612,21 @@
 
     async function fetchCloudSnapshots() {
       if (!sb) return;
-      const { data, error } = await sb
-        .from('bias_snapshots')
-        .select('*')
-        .order('snapshot_date', { ascending: true });
+      const [{ data, error }, { data: profileRows }] = await Promise.all([
+        sb.from('bias_snapshots').select('*').order('snapshot_date', { ascending: true }),
+        sb.from('profiles').select('id, display_name')
+      ]);
 
       if (error) {
         console.warn('Cloud fetch error:', error.message);
         return;
+      }
+
+      const accountLookup = {};
+      if (profileRows) {
+        profileRows.forEach(p => {
+          if (p.id && p.display_name) accountLookup[p.id] = p.display_name;
+        });
       }
 
       Object.keys(allData).forEach(owner => {
@@ -623,11 +637,13 @@
       if (data && data.length > 0) {
         const cloudGrouped = {};
         data.forEach(row => {
-          const owner = row.display_name || 'Community User';
-          if (!cloudGrouped[owner]) cloudGrouped[owner] = [];
-          cloudGrouped[owner].push({
+          const listTitle = row.display_name || 'Community List';
+          const accountOwner = accountLookup[row.user_id] || (currentUser && row.user_id === currentUser.id ? getCurrentAccountName() : null) || row.display_name || 'WAV';
+          if (!cloudGrouped[listTitle]) cloudGrouped[listTitle] = [];
+          cloudGrouped[listTitle].push({
             id: row.id,
             userId: row.user_id,
+            accountName: accountOwner,
             date: row.snapshot_date,
             note: row.era_note || '',
             ranks: row.rankings,
@@ -636,8 +652,8 @@
           });
         });
 
-        Object.entries(cloudGrouped).forEach(([owner, snaps]) => {
-          allData[owner] = snaps;
+        Object.entries(cloudGrouped).forEach(([listTitle, snaps]) => {
+          allData[listTitle] = snaps;
         });
       }
       renderApp();
@@ -784,8 +800,9 @@
       const canDelete = snap.source !== 'cloud' || (currentUser && snap.userId === currentUser.id);
       deleteBtn.classList.toggle('hidden', !canDelete);
 
+      const ownerTag = snap.accountName ? ` · Posted by @${snap.accountName}` : '';
       document.getElementById('raceSubtitle').textContent =
-        `${activeProfile} · Snapshot ${activeSnapshotIdx + 1} of ${snapshots.length}`;
+        `${activeProfile}${ownerTag} · Snapshot ${activeSnapshotIdx + 1} of ${snapshots.length}`;
 
       const ticks = document.getElementById('dateTicks');
       ticks.innerHTML = snapshots.map((s, idx) => `
@@ -929,7 +946,10 @@
         return `
           <div class="rainbow-border panel-animate rounded-2xl p-4 space-y-3" style="animation-delay: ${Math.min(idx * 55, 280)}ms;">
             <div class="flex items-center justify-between">
-              <h3 class="font-bold text-white">${escapeHtml(name)}</h3>
+              <div>
+                <h3 class="font-bold text-white">${escapeHtml(name)}</h3>
+                ${latest.accountName ? `<p class="text-[11px] text-zinc-400">@${escapeHtml(latest.accountName)}</p>` : ''}
+              </div>
               <span class="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">${latest.date}</span>
             </div>
             <div class="space-y-1.5">
@@ -976,13 +996,15 @@
         if (!query) return true;
         const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
         const latest = publicSnaps[publicSnaps.length - 1];
+        const accountOwner = (latest.accountName || name).toLowerCase();
         const top1 = MEMBERS.find(m => latest.ranks[m.name] === 1)?.name.toLowerCase() || '';
-        return name.toLowerCase().includes(query) || top1.includes(query);
+        return name.toLowerCase().includes(query) || accountOwner.includes(query) || top1.includes(query);
       });
 
       grid.innerHTML = filtered.map((name, idx) => {
         const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
         const latest = publicSnaps[publicSnaps.length - 1];
+        const accountOwner = latest.accountName || name;
         const top5 = MEMBERS
           .map(m => ({ ...m, rank: latest.ranks[m.name] || 24 }))
           .sort((a, b) => a.rank - b.rank)
@@ -997,7 +1019,8 @@
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <h3 class="font-bold text-white text-sm">${escapeHtml(name)}</h3>
                   </div>
-                  <p class="text-[11px] text-zinc-400 mt-0.5">${publicSnaps.length} public snapshot${publicSnaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
+                  <p class="text-[11px] text-emerald-300/90 font-medium mt-0.5">Posted by @${escapeHtml(accountOwner)}</p>
+                  <p class="text-[11px] text-zinc-400">${publicSnaps.length} public snapshot${publicSnaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
                 </div>
                 ${latest.note ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">${escapeHtml(latest.note)}</span>` : ''}
               </div>
@@ -1093,6 +1116,7 @@
                       date: dateStr,
                       note,
                       ranks,
+                      accountName: getCurrentAccountName(),
                       source: currentUser ? 'cloud' : 'local',
                       isPublic: false
                     });
@@ -1335,7 +1359,6 @@
       const ownSnaps = snaps.filter(s => s.source === 'cloud' && s.userId === currentUser.id);
       const isLocalOnly = snaps.every(s => s.source !== 'cloud');
 
-      // One-click upload & publish for local-only lists
       if (isLocalOnly) {
         const btn = document.getElementById('togglePublicBtn');
         btn.textContent = 'Uploading...';
@@ -1429,7 +1452,14 @@
       const ranks = Object.fromEntries(modalOrder.map((name, idx) => [name, idx + 1]));
 
       if (!allData[profileName]) allData[profileName] = [];
-      allData[profileName].push({ date, note, ranks, source: currentUser ? 'cloud' : 'local', isPublic });
+      allData[profileName].push({
+        date,
+        note,
+        ranks,
+        accountName: getCurrentAccountName(),
+        source: currentUser ? 'cloud' : 'local',
+        isPublic
+      });
       allData[profileName].sort((a, b) => a.date.localeCompare(b.date));
 
       activeProfile = profileName;
