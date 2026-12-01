@@ -191,17 +191,19 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
-    <!-- Empty / Welcome State -->
-    <section id="emptyState" class="py-12 max-w-3xl mx-auto text-center panel-animate">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-cyan-500/15 border border-fuchsia-400/30 text-xs font-medium text-fuchsia-200 mb-4">
-        ✦ 24 Members · S1 SeoYeon to S24 JiYeon
+    <!-- Empty / Welcome State (Shown when signed out with no local data) -->
+    <section id="emptyState" class="py-12 max-w-4xl mx-auto text-center panel-animate space-y-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-cyan-500/15 border border-fuchsia-400/30 text-xs font-medium text-fuchsia-200 mb-4">
+          ✦ 24 Members · S1 SeoYeon to S24 JiYeon
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black tracking-tight mb-3 bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 bg-clip-text text-transparent">
+          Track Your tripleS Bias Journey
+        </h2>
+        <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto">
+          Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to manage your private cloud lists and browse the Community tab.
+        </p>
       </div>
-      <h2 class="text-3xl sm:text-5xl font-black tracking-tight mb-3 bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 bg-clip-text text-transparent">
-        Track Your tripleS Bias Journey
-      </h2>
-      <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto mb-8">
-        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to save privately to the cloud—and optionally share your list to the Community tab.
-      </p>
 
       <div class="grid sm:grid-cols-3 gap-4 text-left">
         <button id="startCreateBtn" class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition group">
@@ -219,6 +221,20 @@
           <div class="text-amber-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">3. Blank Template →</div>
           <p class="text-xs text-zinc-400 leading-relaxed">Download a pre-formatted S1–S24 Excel template to fill out anytime.</p>
         </button>
+      </div>
+
+      <!-- Guest Community Browser Preview -->
+      <div id="guestCommunityBox" class="rainbow-border rounded-2xl p-5 text-left space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-white text-sm sm:text-base">WAV Community Lists</h3>
+            <p class="text-xs text-zinc-400">Browse public rankings shared by WAVs without signing in</p>
+          </div>
+          <button id="openCommunityGuestBtn" class="bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/35 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            Browse Community (<span id="guestCommunityCount">0</span>) →
+          </button>
+        </div>
+        <div id="guestCommunityPreview" class="grid sm:grid-cols-3 gap-2.5"></div>
       </div>
     </section>
 
@@ -512,7 +528,7 @@
     ];
 
     const MEMBER_MAP = Object.fromEntries(MEMBERS.map(m => [m.name, m]));
-    const STORAGE_KEY = 'triples_bias_tracker_v2_public';
+    const STORAGE_KEY = 'triples_bias_tracker_v3_scoped';
 
     function isLightHex(hex) {
       const clean = hex.replace('#', '');
@@ -531,9 +547,10 @@
     }
 
     // =========================================================================
-    // 3. APP STATE
+    // 3. APP STATE (SEPARATES PERSONAL/ACTIVE LISTS FROM PUBLIC COMMUNITY LISTS)
     // =========================================================================
-    let allData = {};
+    let allData = {};       // Lists owned by current user/guest OR explicitly opened from Community
+    let communityData = {}; // All public Community lists (never pollutes dropdown unless opened)
     let activeProfile = null;
     let activeSnapshotIdx = 0;
     let highlightedMember = null;
@@ -545,6 +562,11 @@
     // 4. INITIALIZATION & DATA LOADING
     // =========================================================================
     async function init() {
+      // Remove legacy un-scoped localStorage key from earlier builds so signed-out tabs stay clean
+      try {
+        localStorage.removeItem('triples_bias_tracker_v2_public');
+      } catch (e) {}
+
       if (window.location.hash.startsWith('#data=')) {
         try {
           const compressed = window.location.hash.slice(6);
@@ -560,30 +582,49 @@
         }
       }
 
-      if (Object.keys(allData).length === 0) {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) allData = JSON.parse(saved);
-        } catch (e) {}
-      }
-
       if (sb) {
         const { data: { session } } = await sb.auth.getSession();
-        handleAuthState(session?.user || null);
+        handleAuthState(session?.user || null, true);
 
-        sb.auth.onAuthStateChange((_event, session) => {
-          handleAuthState(session?.user || null);
+        sb.auth.onAuthStateChange(async (_event, session) => {
+          const nextUser = session?.user || null;
+          const changed = (nextUser?.id || null) !== (currentUser?.id || null);
+          handleAuthState(nextUser, false);
+          if (changed) {
+            allData = {};
+            activeProfile = null;
+            activeSnapshotIdx = 0;
+            loadGuestLocalIfSignedOut();
+            await fetchCloudSnapshots();
+          }
         });
 
+        loadGuestLocalIfSignedOut();
         await fetchCloudSnapshots();
+      } else {
+        loadGuestLocalIfSignedOut();
       }
 
       renderApp();
     }
 
-    function saveLocal() {
+    function loadGuestLocalIfSignedOut() {
+      if (currentUser || Object.keys(allData).length > 0) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.ownerId === 'guest' && parsed.data) {
+          allData = parsed.data;
+        }
+      } catch (e) {}
+    }
+
+    function saveLocal() {
+      // Only persist localStorage for signed-out guests; signed-in accounts use Supabase cloud
+      if (currentUser) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ownerId: 'guest', data: allData }));
       } catch (e) {}
     }
 
@@ -595,7 +636,7 @@
       return currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'WAV';
     }
 
-    function handleAuthState(user) {
+    function handleAuthState(user, isInitial) {
       currentUser = user;
       const authBtn = document.getElementById('authBtn');
       const statusBar = document.getElementById('userStatusBar');
@@ -618,10 +659,11 @@
       } else {
         authBtn.classList.remove('hidden');
         statusBar.classList.add('hidden');
-        if (saveHint) saveHint.textContent = 'Saves locally (Sign in for cloud backup)';
+        document.getElementById('inputProfileName').value = '';
+        if (saveHint) saveHint.textContent = 'Saves locally in this browser (Sign in for cloud backup)';
         if (pubSub) pubSub.textContent = 'Sign in first to publish lists to the Community tab';
       }
-      updateVisibilityButton();
+      if (!isInitial) updateVisibilityButton();
     }
 
     function updateVisibilityButton() {
@@ -682,18 +724,18 @@
         });
       }
 
+      // Clear previous cloud rows from personal dropdown & community directory
       Object.keys(allData).forEach(owner => {
         allData[owner] = allData[owner].filter(s => s.source !== 'cloud');
         if (allData[owner].length === 0) delete allData[owner];
       });
+      communityData = {};
 
       if (data && data.length > 0) {
-        const cloudGrouped = {};
         data.forEach(row => {
           const listTitle = row.display_name || 'Community List';
           const accountOwner = accountLookup[row.user_id] || (currentUser && row.user_id === currentUser.id ? getCurrentAccountName() : null) || row.display_name || 'WAV';
-          if (!cloudGrouped[listTitle]) cloudGrouped[listTitle] = [];
-          cloudGrouped[listTitle].push({
+          const snapObj = {
             id: row.id,
             userId: row.user_id,
             accountName: accountOwner,
@@ -702,11 +744,26 @@
             ranks: row.rankings,
             isPublic: Boolean(row.is_public),
             source: 'cloud'
-          });
-        });
+          };
 
-        Object.entries(cloudGrouped).forEach(([listTitle, snaps]) => {
-          allData[listTitle] = snaps;
+          // 1. Only add to personal allData/dropdown if it belongs to the currently signed-in account owner
+          if (currentUser && row.user_id === currentUser.id) {
+            if (!allData[listTitle]) allData[listTitle] = [];
+            allData[listTitle].push(snapObj);
+          }
+
+          // 2. Populate Community directory with all public snapshots
+          if (snapObj.isPublic) {
+            const commKey = `${listTitle} · @${accountOwner}`;
+            if (!communityData[commKey]) {
+              communityData[commKey] = {
+                listTitle,
+                accountOwner,
+                snaps: []
+              };
+            }
+            communityData[commKey].snaps.push(snapObj);
+          }
         });
       }
       renderApp();
@@ -755,14 +812,46 @@
       }
     };
 
-    window.inspectCommunityList = profileName => {
-      if (!allData[profileName]) return;
-      activeProfile = profileName;
-      activeSnapshotIdx = allData[profileName].length - 1;
+    window.inspectCommunityList = commKey => {
+      const entry = communityData[commKey];
+      if (!entry || !entry.snaps.length) return;
+
+      // Load this community list temporarily into allData so the user can view its race/trajectory
+      const viewLabel = `${entry.listTitle} (@${entry.accountOwner})`;
+      allData[viewLabel] = entry.snaps;
+      activeProfile = viewLabel;
+      activeSnapshotIdx = entry.snaps.length - 1;
       renderApp();
       switchTab('race');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
+    function renderGuestCommunityPreview() {
+      const commKeys = Object.keys(communityData);
+      const countEl = document.getElementById('guestCommunityCount');
+      const gridEl = document.getElementById('guestCommunityPreview');
+      if (countEl) countEl.textContent = commKeys.length;
+      if (!gridEl) return;
+
+      if (commKeys.length === 0) {
+        gridEl.innerHTML = `<p class="col-span-full text-xs text-zinc-400">No public lists shared yet. Sign in to be the first!</p>`;
+        return;
+      }
+
+      gridEl.innerHTML = commKeys.slice(0, 3).map(key => {
+        const entry = communityData[key];
+        const latest = entry.snaps[entry.snaps.length - 1];
+        const top1 = MEMBERS.find(m => latest.ranks[m.name] === 1) || MEMBERS[0];
+        return `
+          <button onclick="inspectCommunityList('${escapeHtml(key).replace(/'/g, "\\'")}')"
+            class="text-left bg-zinc-950/90 hover:bg-zinc-900 border border-emerald-500/25 hover:border-emerald-400/60 p-3 rounded-xl transition">
+            <div class="font-bold text-white text-xs truncate">${escapeHtml(entry.listTitle)}</div>
+            <div class="text-[11px] text-emerald-300 truncate">Posted by @${escapeHtml(entry.accountOwner)}</div>
+            <div class="text-[11px] text-zinc-400 mt-1">#1 ${top1.name} · ${latest.date}</div>
+          </button>
+        `;
+      }).join('');
+    }
 
     function renderApp() {
       const profiles = Object.keys(allData).filter(k => Array.isArray(allData[k]) && allData[k].length > 0);
@@ -770,6 +859,8 @@
       const dashboard = document.getElementById('dashboard');
       const profileSelect = document.getElementById('profileSelect');
       const shareBtn = document.getElementById('shareBtn');
+
+      renderGuestCommunityPreview();
 
       if (profiles.length === 0) {
         emptyState.classList.remove('hidden');
@@ -791,9 +882,10 @@
 
       profileSelect.innerHTML = profiles.map(p => {
         const count = allData[p].length;
+        const isOwn = !currentUser || allData[p].some(s => s.source !== 'cloud' || s.userId === currentUser.id);
         const isPublic = allData[p].some(s => s.source === 'cloud' && s.isPublic);
         const isCloud = allData[p].some(s => s.source === 'cloud');
-        const prefix = isPublic ? '🌐 ' : isCloud ? '🔒 ' : '';
+        const prefix = !isOwn ? '👥 ' : isPublic ? '🌐 ' : isCloud ? '🔒 ' : '';
         return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${prefix}${escapeHtml(p)} (${count})</option>`;
       }).join('');
 
@@ -832,12 +924,9 @@
         </div>
       `).join('');
 
-      const publicProfiles = Object.keys(allData).filter(name =>
-        Array.isArray(allData[name]) && allData[name].some(s => s.source === 'cloud' && s.isPublic)
-      );
-
+      const commKeys = Object.keys(communityData);
       const previewEl = document.getElementById('homeCommunityPreview');
-      if (publicProfiles.length === 0) {
+      if (commKeys.length === 0) {
         previewEl.innerHTML = `
           <div class="text-xs text-zinc-400 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-4">
             No public Community lists yet. Publish any list from the top banner when signed in to share it here.
@@ -846,19 +935,18 @@
         return;
       }
 
-      previewEl.innerHTML = publicProfiles.slice(0, 3).map(name => {
-        const pubSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
-        const pubLatest = pubSnaps[pubSnaps.length - 1];
-        const owner = pubLatest.accountName || name;
+      previewEl.innerHTML = commKeys.slice(0, 3).map(key => {
+        const entry = communityData[key];
+        const pubLatest = entry.snaps[entry.snaps.length - 1];
         const top1 = MEMBERS.find(m => pubLatest.ranks[m.name] === 1) || MEMBERS[0];
 
         return `
           <div class="flex items-center justify-between gap-3 text-xs bg-zinc-950/90 px-3 py-2.5 rounded-xl border border-emerald-500/20">
             <div class="min-w-0">
-              <div class="font-bold text-white truncate">${escapeHtml(name)}</div>
-              <div class="text-[11px] text-emerald-300/90 truncate">@${escapeHtml(owner)} · #1 ${top1.name}</div>
+              <div class="font-bold text-white truncate">${escapeHtml(entry.listTitle)}</div>
+              <div class="text-[11px] text-emerald-300/90 truncate">@${escapeHtml(entry.accountOwner)} · #1 ${top1.name}</div>
             </div>
-            <button onclick="inspectCommunityList('${escapeHtml(name).replace(/'/g, "\\'")}')"
+            <button onclick="inspectCommunityList('${escapeHtml(key).replace(/'/g, "\\'")}')"
               class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 font-semibold transition">
               View
             </button>
@@ -1086,13 +1174,10 @@
       const badge = document.getElementById('communityCountBadge');
       const query = (document.getElementById('communitySearch')?.value || '').trim().toLowerCase();
 
-      const publicProfiles = Object.keys(allData).filter(name =>
-        Array.isArray(allData[name]) && allData[name].some(s => s.source === 'cloud' && s.isPublic)
-      );
+      const commKeys = Object.keys(communityData);
+      if (badge) badge.textContent = commKeys.length;
 
-      if (badge) badge.textContent = publicProfiles.length;
-
-      if (publicProfiles.length === 0) {
+      if (commKeys.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full py-12 text-center space-y-2 bg-zinc-950/60 rounded-xl border border-zinc-800/80 p-6 panel-animate">
             <p class="text-sm font-semibold text-zinc-200">No Public Community Lists Yet</p>
@@ -1104,19 +1189,21 @@
         return;
       }
 
-      const filtered = publicProfiles.filter(name => {
+      const filtered = commKeys.filter(key => {
         if (!query) return true;
-        const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
-        const latest = publicSnaps[publicSnaps.length - 1];
-        const accountOwner = (latest.accountName || name).toLowerCase();
+        const entry = communityData[key];
+        const latest = entry.snaps[entry.snaps.length - 1];
         const top1 = MEMBERS.find(m => latest.ranks[m.name] === 1)?.name.toLowerCase() || '';
-        return name.toLowerCase().includes(query) || accountOwner.includes(query) || top1.includes(query);
+        return (
+          entry.listTitle.toLowerCase().includes(query) ||
+          entry.accountOwner.toLowerCase().includes(query) ||
+          top1.includes(query)
+        );
       });
 
-      grid.innerHTML = filtered.map((name, idx) => {
-        const publicSnaps = allData[name].filter(s => s.source === 'cloud' && s.isPublic);
-        const latest = publicSnaps[publicSnaps.length - 1];
-        const accountOwner = latest.accountName || name;
+      grid.innerHTML = filtered.map((key, idx) => {
+        const entry = communityData[key];
+        const latest = entry.snaps[entry.snaps.length - 1];
         const top5 = MEMBERS
           .map(m => ({ ...m, rank: latest.ranks[m.name] || 24 }))
           .sort((a, b) => a.rank - b.rank)
@@ -1129,10 +1216,10 @@
                 <div>
                   <div class="flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <h3 class="font-bold text-white text-sm">${escapeHtml(name)}</h3>
+                    <h3 class="font-bold text-white text-sm">${escapeHtml(entry.listTitle)}</h3>
                   </div>
-                  <p class="text-[11px] text-emerald-300/90 font-medium mt-0.5">Posted by @${escapeHtml(accountOwner)}</p>
-                  <p class="text-[11px] text-zinc-400">${publicSnaps.length} public snapshot${publicSnaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
+                  <p class="text-[11px] text-emerald-300/90 font-medium mt-0.5">Posted by @${escapeHtml(entry.accountOwner)}</p>
+                  <p class="text-[11px] text-zinc-400">${entry.snaps.length} public snapshot${entry.snaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
                 </div>
                 ${latest.note ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">${escapeHtml(latest.note)}</span>` : ''}
               </div>
@@ -1151,7 +1238,7 @@
               </div>
             </div>
 
-            <button onclick="inspectCommunityList('${escapeHtml(name).replace(/'/g, "\\'")}')"
+            <button onclick="inspectCommunityList('${escapeHtml(key).replace(/'/g, "\\'")}')"
               class="w-full mt-2 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/35 hover:to-cyan-500/35 text-emerald-200 border border-emerald-400/30 text-xs font-semibold py-2 rounded-lg transition">
               View Full S1–S24 Race →
             </button>
@@ -1408,6 +1495,16 @@
       if (activeProfile && allData[activeProfile]) {
         renderRaceView(allData[activeProfile]);
       }
+    });
+
+    document.getElementById('openCommunityGuestBtn').addEventListener('click', () => {
+      const firstKey = Object.keys(communityData)[0];
+      if (!firstKey) {
+        alert('No public Community lists have been published yet.');
+        return;
+      }
+      inspectCommunityList(firstKey);
+      switchTab('community');
     });
 
     document.getElementById('profileSelect').addEventListener('change', e => {
@@ -1670,7 +1767,13 @@
     });
 
     document.getElementById('signOutBtn').addEventListener('click', async () => {
-      if (sb) await sb.auth.signOut();
+      if (sb) {
+        await sb.auth.signOut();
+      }
+      allData = {};
+      activeProfile = null;
+      activeSnapshotIdx = 0;
+      renderApp();
     });
 
     document.getElementById('syncCloudBtn').addEventListener('click', fetchCloudSnapshots);
