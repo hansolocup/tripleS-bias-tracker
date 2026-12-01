@@ -201,24 +201,29 @@
           Track Your tripleS Bias Journey
         </h2>
         <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto">
-          Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to manage your private cloud lists and browse the Community tab.
+          Create your own S1–S24 rankings, use the pairwise Bias Sorter, import an Excel spreadsheet, or sign in to manage your cloud lists.
         </p>
       </div>
 
-      <div class="grid sm:grid-cols-3 gap-4 text-left">
+      <div class="grid sm:grid-cols-4 gap-4 text-left">
         <button id="startCreateBtn" class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition group">
           <div class="text-pink-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">1. Build a Ranking →</div>
-          <p class="text-xs text-zinc-400 leading-relaxed">Drag and drop S1–S24 into your current order and log a date or era tag.</p>
+          <p class="text-xs text-zinc-400 leading-relaxed">Paste or drag S1–S24 into order and log a date or era tag.</p>
+        </button>
+
+        <button id="startSorterGuestBtn" class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition group">
+          <div class="text-purple-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">2. Bias Sorter →</div>
+          <p class="text-xs text-zinc-400 leading-relaxed">Compare two members head-to-head to generate a #1–#24 list.</p>
         </button>
 
         <label class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition cursor-pointer group">
-          <div class="text-cyan-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">2. Upload .xlsx File →</div>
+          <div class="text-cyan-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">3. Upload .xlsx File →</div>
           <p class="text-xs text-zinc-400 leading-relaxed">Import your existing bias tracker spreadsheet—auto-syncs if signed in.</p>
           <input type="file" id="xlsxInputEmpty" accept=".xlsx,.xls,.csv" class="hidden" />
         </label>
 
         <button id="downloadTemplateBtn" class="rainbow-border p-5 rounded-2xl hover:scale-[1.01] transition group">
-          <div class="text-amber-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">3. Blank Template →</div>
+          <div class="text-amber-300 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition">4. Blank Template →</div>
           <p class="text-xs text-zinc-400 leading-relaxed">Download a pre-formatted S1–S24 Excel template to fill out anytime.</p>
         </button>
       </div>
@@ -246,6 +251,7 @@
           <button data-tab="home" class="tab-btn bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow flex items-center gap-1.5">Home</button>
           <button data-tab="race" class="tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">Bias Race</button>
           <button data-tab="trajectory" class="tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">Trajectory</button>
+          <button data-tab="sorter" class="tab-btn text-zinc-400 hover:text-fuchsia-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">Bias Sorter</button>
           <button data-tab="compare" class="tab-btn text-zinc-400 hover:text-pink-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">Compare Lists</button>
           <button data-tab="community" class="tab-btn text-zinc-400 hover:text-emerald-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
             Community
@@ -264,19 +270,22 @@
         <div class="rainbow-border rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div class="space-y-2 max-w-2xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 text-xs font-medium text-fuchsia-200">
-              ✦ S1 SeoYeon to S24 JiYeon · Bias Race, Trajectory & Community
+              ✦ S1 SeoYeon to S24 JiYeon · Bias Race, Sorter & Community
             </div>
             <h2 class="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 bg-clip-text text-transparent">
               Welcome to tripleS Bias Tracker
             </h2>
             <p class="text-xs sm:text-sm text-zinc-300/90 leading-relaxed">
-              Animate your S1–S24 bias shifts over time, trace member rank trajectories, compare lists side-by-side, or share optional public lists with WAVs in the Community tab.
+              Animate your S1–S24 bias shifts over time, run head-to-head sorter battles, trace member rank trajectories, or share optional public lists with WAVs in the Community tab.
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button onclick="switchTab('race')" class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-md shadow-purple-600/25">
               ▶ Open Bias Race
+            </button>
+            <button onclick="switchTab('sorter')" class="bg-zinc-900 hover:bg-zinc-800 text-fuchsia-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl border border-fuchsia-500/30 transition">
+              ✦ Launch Sorter
             </button>
             <button onclick="switchTab('community')" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl border border-emerald-500/30 transition">
               Browse Community
@@ -367,12 +376,117 @@
         </div>
       </div>
 
-      <!-- VIEW 3: COMPARE LISTS -->
+      <!-- VIEW 3: PAIRWISE BIAS SORTER -->
+      <div id="view-sorter" class="hidden space-y-4">
+        <div class="rainbow-border rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-pink-300 via-fuchsia-200 to-cyan-300 bg-clip-text text-transparent">
+                tripleS Pairwise Bias Sorter (S1–S24)
+              </h2>
+              <p class="text-xs text-zinc-400">
+                Pick who you prefer in each matchup (or use keyboard arrows <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">↓</kbd> <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">→</kbd>) to build your full #1–#24 ranking.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="sorterUndoBtn" class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-zinc-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-700 transition" disabled>
+                ↩ Undo
+              </button>
+              <button id="sorterResetBtn" class="bg-zinc-900 hover:bg-zinc-800 text-pink-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-pink-500/30 transition">
+                Restart Sort
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span id="sorterBattleLabel">Battle #1</span>
+              <span id="sorterProgressPct">0% sorted</span>
+            </div>
+            <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+              <div id="sorterProgressBar" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Head-to-Head Arena -->
+          <div id="sorterArena" class="max-w-2xl mx-auto py-4">
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-stretch gap-3 sm:gap-4">
+              <button id="sorterLeftCard" type="button"
+                class="group rounded-2xl p-6 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[210px] bg-zinc-950/90">
+                <span id="sorterLeftCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-3">S1</span>
+                <span id="sorterLeftName" class="text-2xl sm:text-3xl font-black tracking-tight">SeoYeon</span>
+                <span class="text-[11px] text-zinc-400 mt-3 group-hover:text-white transition">Click or press ←</span>
+              </button>
+
+              <div class="flex sm:flex-col items-center justify-center gap-2">
+                <button id="sorterTieBtn" type="button"
+                  class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-purple-400/50 text-xs font-bold text-zinc-200 transition">
+                  Tie / Both
+                </button>
+              </div>
+
+              <button id="sorterRightCard" type="button"
+                class="group rounded-2xl p-6 border-2 transition-all duration-200 hover:scale-[1.02] active:scale-[0.99] flex flex-col items-center justify-center text-center min-h-[210px] bg-zinc-950/90">
+                <span id="sorterRightCode" class="text-xs font-black px-2.5 py-0.5 rounded-full mb-3">S2</span>
+                <span id="sorterRightName" class="text-2xl sm:text-3xl font-black tracking-tight">HyeRin</span>
+                <span class="text-[11px] text-zinc-400 mt-3 group-hover:text-white transition">Click or press →</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Completed Sorter Result + Save Bar -->
+          <div id="sorterResultPanel" class="hidden space-y-5 panel-animate">
+            <div class="bg-zinc-950/90 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-white text-base">Your Sorted S1–S24 Result</h3>
+                  <p class="text-xs text-zinc-400">Save this result directly as a new snapshot on your bias tracker</p>
+                </div>
+                <button id="sorterCopyListBtn" type="button" class="text-xs bg-zinc-900 hover:bg-zinc-800 text-cyan-200 px-3 py-1.5 rounded-lg border border-cyan-500/30">
+                  Copy #1–#24 Text
+                </button>
+              </div>
+
+              <div class="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Target List Name</label>
+                  <input id="sorterTargetList" type="text" placeholder="e.g. My Bias List" class="w-full bg-zinc-900 border border-zinc-700 focus:border-pink-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Snapshot Date</label>
+                  <input id="sorterDateInput" type="date" class="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Era / Note (optional)</label>
+                  <input id="sorterNoteInput" type="text" placeholder="e.g. Bias Sorter Run" class="w-full bg-zinc-900 border border-zinc-700 focus:border-purple-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer">
+                  <input id="sorterIsPublic" type="checkbox" class="w-4 h-4 accent-emerald-400 cursor-pointer" />
+                  <span>Also share to Community Tab (requires sign-in)</span>
+                </label>
+
+                <button id="sorterSaveSnapshotBtn" type="button"
+                  class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs font-bold px-4 py-2 rounded-lg shadow">
+                  Save Result as Snapshot →
+                </button>
+              </div>
+            </div>
+
+            <div id="sorterRankedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: COMPARE LISTS -->
       <div id="view-compare" class="hidden space-y-4">
         <div id="compareGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- VIEW 4: COMMUNITY SHOWCASE -->
+      <!-- VIEW 5: COMMUNITY SHOWCASE -->
       <div id="view-community" class="hidden space-y-4">
         <div class="rainbow-border rounded-2xl p-4 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -580,6 +694,7 @@
     let raceInterval = null;
     let currentUser = null;
     let modalOrder = MEMBERS.map(m => m.name);
+    let currentTab = 'home';
 
     // =========================================================================
     // 4. INITIALIZATION & DATA LOADING
@@ -627,6 +742,7 @@
         loadGuestLocalIfSignedOut();
       }
 
+      initSorter();
       renderApp();
     }
 
@@ -664,6 +780,7 @@
       const statusText = document.getElementById('userStatusText');
       const saveHint = document.getElementById('cloudSaveHint');
       const pubSub = document.getElementById('publishCheckboxSub');
+      const sorterPub = document.getElementById('sorterIsPublic');
 
       if (user) {
         const name = getCurrentAccountName();
@@ -673,6 +790,7 @@
         document.getElementById('inputProfileName').value = name;
         if (saveHint) saveHint.textContent = '✓ Cloud sync active';
         if (pubSub) pubSub.textContent = 'Unchecked = private cloud backup · Checked = visible in Community';
+        if (sorterPub) sorterPub.disabled = false;
 
         if (sb) {
           sb.from('profiles').upsert({ id: user.id, display_name: name }).then(() => {});
@@ -683,6 +801,10 @@
         document.getElementById('inputProfileName').value = '';
         if (saveHint) saveHint.textContent = 'Saves locally in this browser (Sign in for cloud backup)';
         if (pubSub) pubSub.textContent = 'Sign in first to publish lists to the Community tab';
+        if (sorterPub) {
+          sorterPub.checked = false;
+          sorterPub.disabled = true;
+        }
       }
       if (!isInitial) updateVisibilityButton();
     }
@@ -809,6 +931,10 @@
     // 6. TAB SWITCHING & RENDERING PIPELINE
     // =========================================================================
     window.switchTab = function(tabName) {
+      currentTab = tabName;
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.className = 'tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5';
       });
@@ -817,7 +943,7 @@
         activeBtn.className = 'tab-btn bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow flex items-center gap-1.5';
       }
 
-      ['home', 'race', 'trajectory', 'compare', 'community'].forEach(v => {
+      ['home', 'race', 'trajectory', 'sorter', 'compare', 'community'].forEach(v => {
         const viewEl = document.getElementById(`view-${v}`);
         if (!viewEl) return;
         const isTarget = tabName === v;
@@ -879,7 +1005,7 @@
 
       renderGuestCommunityPreview();
 
-      if (profiles.length === 0) {
+      if (profiles.length === 0 && currentTab !== 'sorter') {
         emptyState.classList.remove('hidden');
         dashboard.classList.add('hidden');
         profileSelect.classList.add('hidden');
@@ -890,10 +1016,10 @@
 
       emptyState.classList.add('hidden');
       dashboard.classList.remove('hidden');
-      profileSelect.classList.remove('hidden');
-      shareBtn.classList.remove('hidden');
+      profileSelect.classList.toggle('hidden', profiles.length === 0);
+      shareBtn.classList.toggle('hidden', profiles.length === 0);
 
-      if (!activeProfile || !allData[activeProfile]) {
+      if (profiles.length > 0 && (!activeProfile || !allData[activeProfile])) {
         activeProfile = profiles[0];
       }
 
@@ -906,17 +1032,31 @@
         return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${prefix}${escapeHtml(p)} (${count})</option>`;
       }).join('');
 
-      const snapshots = allData[activeProfile];
-      if (activeSnapshotIdx >= snapshots.length) {
-        activeSnapshotIdx = snapshots.length - 1;
-      }
-
       updateVisibilityButton();
-      renderHomeView(snapshots);
-      renderRaceView(snapshots);
-      renderTrajectoryView(snapshots);
+
+      if (activeProfile && allData[activeProfile]) {
+        const snapshots = allData[activeProfile];
+        if (activeSnapshotIdx >= snapshots.length) {
+          activeSnapshotIdx = snapshots.length - 1;
+        }
+        renderHomeView(snapshots);
+        renderRaceView(snapshots);
+        renderTrajectoryView(snapshots);
+      } else {
+        renderHomeEmpty();
+      }
       renderCompareView();
       renderCommunityView();
+    }
+
+    function renderHomeEmpty() {
+      document.getElementById('homeActiveTitle').textContent = 'No Active List Yet';
+      document.getElementById('homeActiveMeta').textContent = 'Use Bias Sorter, + Add Ranking, or Upload .xlsx to create one';
+      document.getElementById('homeActiveTop5').innerHTML = `
+        <div class="text-xs text-zinc-400 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-4">
+          Your sorted or imported Top 5 members will appear here once you save a snapshot.
+        </div>
+      `;
     }
 
     function renderHomeView(snapshots) {
@@ -1163,6 +1303,11 @@
       const grid = document.getElementById('compareGrid');
       const profiles = Object.keys(allData);
 
+      if (profiles.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-zinc-400">No lists loaded yet to compare.</div>`;
+        return;
+      }
+
       grid.innerHTML = profiles.map((name, idx) => {
         const snaps = allData[name];
         const latest = snaps[snaps.length - 1];
@@ -1276,7 +1421,172 @@
     }
 
     // =========================================================================
-    // 7. FLEXIBLE EXCEL (.XLSX / .XLS / .CSV) IMPORT (WITH OPTIONAL CLOUD SYNC)
+    // 7. PAIRWISE BIAS SORTER (MERGE-SORT ENGINE + DIRECT SNAPSHOT SAVE)
+    // =========================================================================
+    let sorterState = null;
+
+    function cloneSorterState(st) {
+      return {
+        lists: st.lists.map(arr => [...arr]),
+        left: [...st.left],
+        right: [...st.right],
+        merged: [...st.merged],
+        history: [],
+        battlesDone: st.battlesDone,
+        estTotal: st.estTotal,
+        finalOrder: st.finalOrder ? [...st.finalOrder] : null
+      };
+    }
+
+    function initSorter() {
+      const shuffled = [...MEMBERS.map(m => m.name)];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const initialLists = shuffled.map(name => [name]);
+      sorterState = {
+        lists: initialLists,
+        left: [],
+        right: [],
+        merged: [],
+        history: [],
+        battlesDone: 0,
+        estTotal: 78,
+        finalOrder: null
+      };
+      advanceSorterQueue();
+      renderSorterUI();
+    }
+
+    function advanceSorterQueue() {
+      while (sorterState.left.length === 0 && sorterState.right.length === 0) {
+        if (sorterState.merged.length > 0) {
+          sorterState.lists.push(sorterState.merged);
+          sorterState.merged = [];
+        }
+        if (sorterState.lists.length <= 1) {
+          sorterState.finalOrder = sorterState.lists[0] || MEMBERS.map(m => m.name);
+          return;
+        }
+        sorterState.left = sorterState.lists.shift();
+        sorterState.right = sorterState.lists.shift();
+      }
+
+      if (sorterState.left.length === 0) {
+        sorterState.merged.push(...sorterState.right);
+        sorterState.right = [];
+        advanceSorterQueue();
+      } else if (sorterState.right.length === 0) {
+        sorterState.merged.push(...sorterState.left);
+        sorterState.left = [];
+        advanceSorterQueue();
+      }
+    }
+
+    function pickSorterChoice(choice) {
+      if (!sorterState || sorterState.finalOrder) return;
+      const snapshotBefore = cloneSorterState(sorterState);
+      sorterState.history.push(snapshotBefore);
+      if (sorterState.history.length > 100) sorterState.history.shift();
+
+      if (choice === 'left') {
+        sorterState.merged.push(sorterState.left.shift());
+      } else if (choice === 'right') {
+        sorterState.merged.push(sorterState.right.shift());
+      } else {
+        sorterState.merged.push(sorterState.left.shift());
+        sorterState.merged.push(sorterState.right.shift());
+      }
+
+      sorterState.battlesDone++;
+      advanceSorterQueue();
+      renderSorterUI();
+    }
+
+    function undoSorterChoice() {
+      if (!sorterState || sorterState.history.length === 0) return;
+      const prev = sorterState.history.pop();
+      prev.history = sorterState.history;
+      sorterState = prev;
+      renderSorterUI();
+    }
+
+    function renderSorterUI() {
+      const arenaEl = document.getElementById('sorterArena');
+      const resultEl = document.getElementById('sorterResultPanel');
+      const undoBtn = document.getElementById('sorterUndoBtn');
+      const battleLabel = document.getElementById('sorterBattleLabel');
+      const pctLabel = document.getElementById('sorterProgressPct');
+      const barEl = document.getElementById('sorterProgressBar');
+
+      undoBtn.disabled = !sorterState || sorterState.history.length === 0;
+
+      if (sorterState.finalOrder) {
+        battleLabel.textContent = `Completed in ${sorterState.battlesDone} battles!`;
+        pctLabel.textContent = '100% sorted';
+        barEl.style.width = '100%';
+        arenaEl.classList.add('hidden');
+        resultEl.classList.remove('hidden');
+
+        document.getElementById('sorterDateInput').value = new Date().toISOString().slice(0, 10);
+        const targetInput = document.getElementById('sorterTargetList');
+        if (!targetInput.value) {
+          targetInput.value = activeProfile || getCurrentAccountName() || 'My Bias List';
+        }
+
+        document.getElementById('sorterRankedGrid').innerHTML = sorterState.finalOrder.map((name, idx) => {
+          const m = MEMBER_MAP[name];
+          return `
+            <div class="flex items-center justify-between bg-zinc-950/90 border border-zinc-800 px-2.5 py-2 rounded-xl text-xs" style="border-left: 3px solid ${m.color};">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-extrabold text-amber-300">#${idx + 1}</span>
+                <span class="font-semibold text-zinc-100 truncate">${m.name}</span>
+              </div>
+              <span class="text-[10px] text-zinc-500 font-bold ml-1">${m.s}</span>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      arenaEl.classList.remove('hidden');
+      resultEl.classList.add('hidden');
+
+      const pct = Math.min(99, Math.round((sorterState.battlesDone / sorterState.estTotal) * 100));
+      battleLabel.textContent = `Battle #${sorterState.battlesDone + 1}`;
+      pctLabel.textContent = `${pct}% sorted`;
+      barEl.style.width = `${pct}%`;
+
+      const leftM = MEMBER_MAP[sorterState.left[0]];
+      const rightM = MEMBER_MAP[sorterState.right[0]];
+
+      const leftCard = document.getElementById('sorterLeftCard');
+      const leftCode = document.getElementById('sorterLeftCode');
+      const leftName = document.getElementById('sorterLeftName');
+      leftCard.style.borderColor = `${leftM.color}88`;
+      leftCard.style.boxShadow = `0 0 28px ${leftM.color}26`;
+      leftCode.textContent = leftM.s;
+      leftCode.style.backgroundColor = leftM.color;
+      leftCode.style.color = isLightHex(leftM.color) ? '#09090d' : '#ffffff';
+      leftName.textContent = leftM.name;
+      leftName.style.color = leftM.color;
+
+      const rightCard = document.getElementById('sorterRightCard');
+      const rightCode = document.getElementById('sorterRightCode');
+      const rightName = document.getElementById('sorterRightName');
+      rightCard.style.borderColor = `${rightM.color}88`;
+      rightCard.style.boxShadow = `0 0 28px ${rightM.color}26`;
+      rightCode.textContent = rightM.s;
+      rightCode.style.backgroundColor = rightM.color;
+      rightCode.style.color = isLightHex(rightM.color) ? '#09090d' : '#ffffff';
+      rightName.textContent = rightM.name;
+      rightName.style.color = rightM.color;
+    }
+
+    // =========================================================================
+    // 8. FLEXIBLE EXCEL (.XLSX / .XLS / .CSV) IMPORT (WITH OPTIONAL CLOUD SYNC)
     // =========================================================================
     function handleXlsxUpload(file) {
       if (!file) return;
@@ -1427,7 +1737,7 @@
     }
 
     // =========================================================================
-    // 8. ADD RANKING / SNAPSHOT MODAL (QUICK PASTE + DRAG & DROP / UP-DOWN)
+    // 9. ADD RANKING / SNAPSHOT MODAL (QUICK PASTE + DRAG & DROP / UP-DOWN)
     // =========================================================================
     function parsePastedMembers(rawText) {
       const nameMap = {};
@@ -1610,12 +1920,82 @@
     }
 
     // =========================================================================
-    // 9. EVENT LISTENERS
+    // 10. EVENT LISTENERS
     // =========================================================================
     window.addEventListener('resize', () => {
       if (activeProfile && allData[activeProfile]) {
         renderRaceView(allData[activeProfile]);
       }
+    });
+
+    // Sorter buttons & keyboard shortcuts
+    document.getElementById('sorterLeftCard').addEventListener('click', () => pickSorterChoice('left'));
+    document.getElementById('sorterRightCard').addEventListener('click', () => pickSorterChoice('right'));
+    document.getElementById('sorterTieBtn').addEventListener('click', () => pickSorterChoice('tie'));
+    document.getElementById('sorterUndoBtn').addEventListener('click', undoSorterChoice);
+    document.getElementById('sorterResetBtn').addEventListener('click', initSorter);
+    document.getElementById('startSorterGuestBtn').addEventListener('click', () => {
+      initSorter();
+      switchTab('sorter');
+    });
+
+    window.addEventListener('keydown', e => {
+      if (currentTab !== 'sorter' || !sorterState || sorterState.finalOrder) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        pickSorterChoice('left');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        pickSorterChoice('right');
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        pickSorterChoice('tie');
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undoSorterChoice();
+      }
+    });
+
+    document.getElementById('sorterCopyListBtn').addEventListener('click', () => {
+      if (!sorterState?.finalOrder) return;
+      const text = sorterState.finalOrder.map((name, i) => `${i + 1}. ${name}`).join('\n');
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById('sorterCopyListBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy #1–#24 Text'), 1800);
+    });
+
+    document.getElementById('sorterSaveSnapshotBtn').addEventListener('click', async () => {
+      if (!sorterState?.finalOrder) return;
+      const profileName = document.getElementById('sorterTargetList').value.trim() || 'My Bias List';
+      const date = document.getElementById('sorterDateInput').value || new Date().toISOString().slice(0, 10);
+      const note = document.getElementById('sorterNoteInput').value.trim();
+      const isPublic = currentUser ? document.getElementById('sorterIsPublic').checked : false;
+      const ranks = Object.fromEntries(sorterState.finalOrder.map((name, idx) => [name, idx + 1]));
+
+      if (!allData[profileName]) allData[profileName] = [];
+      allData[profileName].push({
+        date,
+        note,
+        ranks,
+        accountName: getCurrentAccountName(),
+        source: currentUser ? 'cloud' : 'local',
+        isPublic
+      });
+      allData[profileName].sort((a, b) => a.date.localeCompare(b.date));
+
+      activeProfile = profileName;
+      activeSnapshotIdx = allData[profileName].findIndex(s => s.date === date && s.note === note);
+      if (activeSnapshotIdx < 0) activeSnapshotIdx = allData[profileName].length - 1;
+      saveLocal();
+
+      if (currentUser && sb) {
+        await saveSnapshotToCloud(profileName, date, note, ranks, isPublic);
+      }
+
+      renderApp();
+      switchTab('race');
     });
 
     document.getElementById('applyPastedOrderBtn').addEventListener('click', () => {
