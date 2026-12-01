@@ -70,11 +70,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Profile / List Selector -->
         <select id="profileSelect" class="hidden bg-zinc-900/90 border border-fuchsia-500/35 text-sm rounded-lg px-3 py-1.5 text-zinc-100 focus:outline-none focus:border-cyan-400">
         </select>
 
-        <!-- Action Buttons -->
         <button id="openAddModalBtn" class="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:brightness-110 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition shadow-md shadow-purple-600/25">
           + Add Ranking
         </button>
@@ -88,7 +86,6 @@
           Share Link
         </button>
 
-        <!-- Auth Button -->
         <button id="authBtn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-zinc-950 text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition shadow-md shadow-emerald-500/20">
           Sign In / Sign Up
         </button>
@@ -110,7 +107,7 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
-    <!-- Empty / Welcome State (Shown when no lists are loaded yet) -->
+    <!-- Empty / Welcome State -->
     <section id="emptyState" class="py-12 max-w-3xl mx-auto text-center">
       <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-cyan-500/15 border border-fuchsia-400/30 text-xs font-medium text-fuchsia-200 mb-4">
         ✦ 24 Members · S1 SeoYeon to S24 JiYeon
@@ -119,7 +116,7 @@
         Track Your tripleS Bias Journey
       </h2>
       <p class="text-zinc-300/90 text-sm sm:text-base max-w-xl mx-auto mb-8">
-        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in with an account to save your bias history to the cloud and compare with other WAVs.
+        Create your own S1–S24 rankings, import an Excel spreadsheet, or sign in to publish your bias list to the Community feed.
       </p>
 
       <div class="grid sm:grid-cols-3 gap-4 text-left">
@@ -141,15 +138,19 @@
       </div>
     </section>
 
-    <!-- Active Dashboard (Hidden until data exists) -->
+    <!-- Active Dashboard -->
     <section id="dashboard" class="hidden space-y-6">
 
       <!-- View Tabs & Controls -->
       <div class="rainbow-border flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl">
-        <div class="flex items-center gap-1.5 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+        <div class="flex flex-wrap items-center gap-1.5 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
           <button data-tab="race" class="tab-btn bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow">Bias Race</button>
           <button data-tab="trajectory" class="tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition">Trajectory</button>
           <button data-tab="compare" class="tab-btn text-zinc-400 hover:text-pink-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition">Compare Lists</button>
+          <button data-tab="community" class="tab-btn text-zinc-400 hover:text-emerald-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+            Community
+            <span id="communityCountBadge" class="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -181,13 +182,11 @@
             </div>
           </div>
 
-          <!-- Timeline Slider -->
           <div class="mb-6">
             <input id="dateSlider" type="range" min="0" max="0" value="0" class="w-full accent-pink-500 cursor-pointer" />
             <div id="dateTicks" class="flex justify-between text-[11px] text-zinc-400 mt-1.5 overflow-x-auto gap-2"></div>
           </div>
 
-          <!-- Vertical Bar Chart -->
           <div id="raceBarsContainer" class="h-80 sm:h-96 flex items-end gap-1.5 sm:gap-2 pt-8 pb-2 px-1 overflow-x-auto border-b border-zinc-800/90">
           </div>
         </div>
@@ -212,6 +211,31 @@
       <div id="view-compare" class="hidden space-y-4">
         <div id="compareGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
+
+      <!-- VIEW 4: COMMUNITY SHOWCASE -->
+      <div id="view-community" class="hidden space-y-4">
+        <div class="rainbow-border rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-emerald-300 via-cyan-300 to-purple-300 bg-clip-text text-transparent">
+                WAV Community Bias Lists
+              </h2>
+              <p class="text-xs text-zinc-400">
+                Sign in and save a ranking to publish your list here automatically. Click any card to view their full S1–S24 race.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="communitySearch" type="text" placeholder="Search user or #1 bias..." class="bg-zinc-950 border border-zinc-700 focus:border-emerald-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+              <button id="refreshCommunityBtn" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/30">
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <div id="communityGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
     </section>
   </main>
 
@@ -248,11 +272,14 @@
         <div id="sortableMemberList" class="space-y-1 max-h-72 overflow-y-auto pr-1"></div>
       </div>
 
-      <div class="p-4 border-t border-zinc-800 flex items-center justify-end gap-2 bg-zinc-950/90">
-        <button id="cancelAddModalBtn" class="px-4 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white">Cancel</button>
-        <button id="saveRankingBtn" class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs font-bold px-4 py-2 rounded-lg">
-          Save Ranking
-        </button>
+      <div class="p-4 border-t border-zinc-800 flex items-center justify-between bg-zinc-950/90">
+        <span id="cloudSaveHint" class="text-[11px] text-zinc-400">Saves locally (Sign in to publish to Community)</span>
+        <div class="flex items-center gap-2">
+          <button id="cancelAddModalBtn" class="px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white">Cancel</button>
+          <button id="saveRankingBtn" class="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 text-white text-xs font-bold px-4 py-2 rounded-lg">
+            Save Ranking
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -265,12 +292,12 @@
         <button id="closeAuthModalBtn" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-zinc-400">
-        Sign in or create an account to save your S1–S24 bias snapshots to the cloud and view community lists across devices.
+        Sign in or create an account to publish your S1–S24 bias snapshots to the Community tab and sync across devices.
       </p>
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-zinc-400 mb-1">Display Name (for new accounts)</label>
+          <label class="block text-xs text-zinc-400 mb-1">Display Name (shown in Community)</label>
           <input id="authDisplayName" type="text" placeholder="e.g. tripleSfan123" class="w-full bg-zinc-950 border border-zinc-700 focus:border-pink-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
         </div>
         <div>
@@ -348,7 +375,7 @@
     }
 
     // =========================================================================
-    // 3. APP STATE (STARTS COMPLETELY CLEAN / NON-PRELOADED)
+    // 3. APP STATE
     // =========================================================================
     let allData = {};
     let activeProfile = null;
@@ -412,16 +439,19 @@
       const authBtn = document.getElementById('authBtn');
       const statusBar = document.getElementById('userStatusBar');
       const statusText = document.getElementById('userStatusText');
+      const saveHint = document.getElementById('cloudSaveHint');
 
       if (user) {
         const name = user.user_metadata?.display_name || user.email;
         authBtn.classList.add('hidden');
         statusBar.classList.remove('hidden');
-        statusText.textContent = `Signed in as ${name} · Cloud Sync Active`;
+        statusText.textContent = `Signed in as ${name} · Publishing to Community`;
         document.getElementById('inputProfileName').value = name;
+        if (saveHint) saveHint.textContent = '✓ Will publish directly to Community tab';
       } else {
         authBtn.classList.remove('hidden');
         statusBar.classList.add('hidden');
+        if (saveHint) saveHint.textContent = 'Saves locally (Sign in to publish to Community)';
       }
     }
 
@@ -475,8 +505,31 @@
     }
 
     // =========================================================================
-    // 6. RENDERING PIPELINE
+    // 6. TAB SWITCHING & RENDERING PIPELINE
     // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5';
+      });
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (activeBtn) {
+        activeBtn.className = 'tab-btn bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow flex items-center gap-1.5';
+      }
+
+      ['race', 'trajectory', 'compare', 'community'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', tabName !== v);
+      });
+    }
+
+    window.inspectCommunityList = profileName => {
+      if (!allData[profileName]) return;
+      activeProfile = profileName;
+      activeSnapshotIdx = allData[profileName].length - 1;
+      renderApp();
+      switchTab('race');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     function renderApp() {
       const profiles = Object.keys(allData).filter(k => Array.isArray(allData[k]) && allData[k].length > 0);
       const emptyState = document.getElementById('emptyState');
@@ -503,7 +556,8 @@
 
       profileSelect.innerHTML = profiles.map(p => {
         const count = allData[p].length;
-        return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${escapeHtml(p)} (${count})</option>`;
+        const isCloud = allData[p].some(s => s.source === 'cloud');
+        return `<option value="${escapeHtml(p)}" ${p === activeProfile ? 'selected' : ''}>${isCloud ? '🌐 ' : ''}${escapeHtml(p)} (${count})</option>`;
       }).join('');
 
       const snapshots = allData[activeProfile];
@@ -514,6 +568,7 @@
       renderRaceView(snapshots);
       renderTrajectoryView(snapshots);
       renderCompareView();
+      renderCommunityView();
     }
 
     function renderRaceView(snapshots) {
@@ -666,6 +721,82 @@
                 </div>
               `).join('')}
             </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCommunityView() {
+      const grid = document.getElementById('communityGrid');
+      const badge = document.getElementById('communityCountBadge');
+      const query = (document.getElementById('communitySearch')?.value || '').trim().toLowerCase();
+
+      const cloudProfiles = Object.keys(allData).filter(name =>
+        Array.isArray(allData[name]) && allData[name].some(s => s.source === 'cloud')
+      );
+
+      if (badge) badge.textContent = cloudProfiles.length;
+
+      if (cloudProfiles.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-12 text-center space-y-2 bg-zinc-950/60 rounded-xl border border-zinc-800/80 p-6">
+            <p class="text-sm font-semibold text-zinc-200">No Community Lists Published Yet</p>
+            <p class="text-xs text-zinc-400 max-w-md mx-auto">
+              Click <strong>Sign In / Sign Up</strong> in the top bar, create an account, and click <strong>+ Add Ranking</strong> to be the first WAV featured here!
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = cloudProfiles.filter(name => {
+        if (!query) return true;
+        const snaps = allData[name];
+        const latest = snaps[snaps.length - 1];
+        const top1 = MEMBERS.find(m => latest.ranks[m.name] === 1)?.name.toLowerCase() || '';
+        return name.toLowerCase().includes(query) || top1.includes(query);
+      });
+
+      grid.innerHTML = filtered.map(name => {
+        const snaps = allData[name];
+        const latest = snaps[snaps.length - 1];
+        const top5 = MEMBERS
+          .map(m => ({ ...m, rank: latest.ranks[m.name] || 24 }))
+          .sort((a, b) => a.rank - b.rank)
+          .slice(0, 5);
+
+        return `
+          <div class="bg-zinc-950/90 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-4 space-y-3 transition flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <h3 class="font-bold text-white text-sm">${escapeHtml(name)}</h3>
+                  </div>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">${snaps.length} snapshot${snaps.length > 1 ? 's' : ''} · Updated ${latest.date}</p>
+                </div>
+                ${latest.note ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">${escapeHtml(latest.note)}</span>` : ''}
+              </div>
+
+              <div class="space-y-1.5">
+                ${top5.map(m => `
+                  <div class="flex items-center justify-between text-xs bg-zinc-900/90 px-2.5 py-1.5 rounded-lg border border-zinc-800/80" style="border-left: 3px solid ${m.color};">
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-amber-300">#${m.rank}</span>
+                      <span class="w-2 h-2 rounded-full" style="background:${m.color};"></span>
+                      <span class="font-semibold text-zinc-100">${m.name}</span>
+                    </div>
+                    <span class="text-zinc-500 text-[11px]">${m.s}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <button onclick="inspectCommunityList('${escapeHtml(name).replace(/'/g, "\\'")}')"
+              class="w-full mt-2 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/35 hover:to-cyan-500/35 text-emerald-200 border border-emerald-400/30 text-xs font-semibold py-2 rounded-lg transition">
+              View Full S1–S24 Race →
+            </button>
           </div>
         `;
       }).join('');
@@ -875,22 +1006,16 @@
     });
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = 'tab-btn text-zinc-400 hover:text-cyan-200 text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition';
-        });
-        btn.className = 'tab-btn bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow';
-
-        ['race', 'trajectory', 'compare'].forEach(v => {
-          document.getElementById(`view-${v}`).classList.toggle('hidden', btn.dataset.tab !== v);
-        });
-      });
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
     document.getElementById('clearHighlightBtn').addEventListener('click', () => {
       highlightedMember = null;
       renderTrajectoryView(allData[activeProfile]);
     });
+
+    document.getElementById('communitySearch').addEventListener('input', renderCommunityView);
+    document.getElementById('refreshCommunityBtn').addEventListener('click', fetchCloudSnapshots);
 
     document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
     document.getElementById('startCreateBtn').addEventListener('click', openAddModal);
