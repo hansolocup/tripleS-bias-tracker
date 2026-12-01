@@ -435,12 +435,29 @@
           <input id="inputIsPublic" type="checkbox" class="w-4 h-4 accent-emerald-400 cursor-pointer" />
         </label>
 
+        <!-- Quick Paste Order Box -->
+        <div class="bg-zinc-950/90 border border-purple-500/25 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="pasteOrderInput" class="text-xs font-semibold text-purple-200">
+              Quick Paste Order (#1 to #24)
+            </label>
+            <button id="applyPastedOrderBtn" type="button"
+              class="text-xs bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 border border-purple-400/35 px-2.5 py-1 rounded-lg font-semibold transition">
+              Apply Pasted Order
+            </button>
+          </div>
+          <textarea id="pasteOrderInput" rows="3"
+            placeholder="Paste member names or S-codes one per line or comma-separated (e.g. SeoYeon, JiWoo, S5, Kotone...)"
+            class="w-full bg-zinc-900 border border-zinc-700 focus:border-purple-400 rounded-lg p-2 text-xs text-white outline-none resize-y"></textarea>
+          <p id="pasteOrderStatus" class="text-[11px] text-zinc-400"></p>
+        </div>
+
         <div class="flex items-center justify-between pt-1">
-          <span class="text-xs text-zinc-400">Drag rows or use ▲/▼ to order #1 to #24:</span>
+          <span class="text-xs text-zinc-400">Or drag rows / use ▲/▼ for #1 to #24:</span>
           <button id="resetSOrderBtn" type="button" class="text-xs text-cyan-300 hover:underline">Reset S1–S24</button>
         </div>
 
-        <div id="sortableMemberList" class="space-y-1 max-h-64 overflow-y-auto pr-1"></div>
+        <div id="sortableMemberList" class="space-y-1 max-h-56 overflow-y-auto pr-1"></div>
       </div>
 
       <div class="p-4 border-t border-zinc-800 flex items-center justify-between bg-zinc-950/90">
@@ -553,7 +570,7 @@
     }
 
     // =========================================================================
-    // 3. APP STATE
+    // 3. APP STATE (SEPARATES PERSONAL/ACTIVE LISTS FROM PUBLIC COMMUNITY LISTS)
     // =========================================================================
     let allData = {};
     let communityData = {};
@@ -1399,8 +1416,65 @@
     }
 
     // =========================================================================
-    // 8. ADD RANKING / SNAPSHOT MODAL (SUPPORTS APPENDING TO EXISTING LIST)
+    // 8. ADD RANKING / SNAPSHOT MODAL (QUICK PASTE + DRAG & DROP / UP-DOWN)
     // =========================================================================
+    function parsePastedMembers(rawText) {
+      const nameMap = {};
+      const sCodeMap = {};
+      MEMBERS.forEach(m => {
+        nameMap[m.name.toLowerCase()] = m.name;
+        sCodeMap[m.s.toLowerCase()] = m.name;
+      });
+
+      const tokens = String(rawText || '')
+        .split(/[\r\n,\t]+/)
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      const matched = [];
+      const seen = new Set();
+
+      tokens.forEach(token => {
+        const withoutRank = token.replace(/^#?\d+[\s.):-]*/i, '').trim();
+        const withoutSCode = withoutRank.replace(/^S\d+[\s.):-]+/i, '').trim();
+
+        const candidates = [
+          withoutSCode.replace(/[^\x00-\x7F]+/g, '').trim().toLowerCase(),
+          withoutRank.replace(/[^\x00-\x7F]+/g, '').trim().toLowerCase(),
+          token.replace(/[^\x00-\x7F]+/g, '').trim().toLowerCase()
+        ];
+
+        let foundName = null;
+        for (const c of candidates) {
+          if (!c) continue;
+          if (nameMap[c]) {
+            foundName = nameMap[c];
+            break;
+          }
+          if (sCodeMap[c]) {
+            foundName = sCodeMap[c];
+            break;
+          }
+        }
+
+        if (foundName && !seen.has(foundName)) {
+          seen.add(foundName);
+          matched.push(foundName);
+        }
+      });
+
+      const explicitCount = matched.length;
+
+      MEMBERS.forEach(m => {
+        if (!seen.has(m.name)) {
+          seen.add(m.name);
+          matched.push(m.name);
+        }
+      });
+
+      return { order: matched, explicitCount };
+    }
+
     function openAddModal({ appendToExisting = false } = {}) {
       const pubCheckbox = document.getElementById('inputIsPublic');
       const nameInput = document.getElementById('inputProfileName');
@@ -1409,9 +1483,13 @@
       const titleEl = document.getElementById('addModalTitle');
       const subEl = document.getElementById('addModalSubtitle');
       const saveBtn = document.getElementById('saveRankingBtn');
+      const pasteInput = document.getElementById('pasteOrderInput');
+      const pasteStatus = document.getElementById('pasteOrderStatus');
 
       dateInput.value = new Date().toISOString().slice(0, 10);
       noteInput.value = '';
+      if (pasteInput) pasteInput.value = '';
+      if (pasteStatus) pasteStatus.textContent = '';
       pubCheckbox.disabled = !currentUser;
       if (!currentUser) pubCheckbox.checked = false;
 
@@ -1427,7 +1505,7 @@
           pubCheckbox.checked = latest.isPublic;
         }
         titleEl.textContent = `Add Snapshot to "${activeProfile}"`;
-        subEl.textContent = `Starting from your latest order (${latest.date}) — pick a new date and adjust ranks`;
+        subEl.textContent = `Starting from your latest order (${latest.date}) — paste a new list or adjust ranks`;
         saveBtn.textContent = 'Add Snapshot';
       } else if (hasExisting) {
         const latest = allData[activeProfile][allData[activeProfile].length - 1];
@@ -1527,6 +1605,22 @@
       if (activeProfile && allData[activeProfile]) {
         renderRaceView(allData[activeProfile]);
       }
+    });
+
+    document.getElementById('applyPastedOrderBtn').addEventListener('click', () => {
+      const raw = document.getElementById('pasteOrderInput').value;
+      const statusEl = document.getElementById('pasteOrderStatus');
+      if (!raw.trim()) {
+        statusEl.textContent = 'Paste member names or S-codes first.';
+        return;
+      }
+      const { order, explicitCount } = parsePastedMembers(raw);
+      modalOrder = order;
+      renderSortableList();
+      const extra = 24 - explicitCount;
+      statusEl.textContent = extra > 0
+        ? `✓ Applied ${explicitCount} member${explicitCount === 1 ? '' : 's'} (${extra} remaining filled in at bottom).`
+        : '✓ Applied all 24 members in pasted order.';
     });
 
     document.getElementById('openCommunityGuestBtn').addEventListener('click', () => {
